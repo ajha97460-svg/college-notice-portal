@@ -107,7 +107,7 @@ export function header(active) {
   const theme = localStorage.getItem('theme') || 'emerald';
   const options = THEMES.map(([id, label]) => `<option value="${id}"${id === theme ? ' selected' : ''}>${label}</option>`).join('');
   return `<header><div class="bar">
-    <a class="brand" href="/">College Notice Board</a>
+    <a class="brand" href="/">${logoSvg(30)}<span>College Notice Board</span></a>
     <nav><a href="/">Notices</a><a href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a><a href="/admin.html">${active === 'admin' ? 'Admin' : 'Staff'}</a>
       <select id="themePicker" aria-label="Theme">${options}</select></nav>
   </div></header>`;
@@ -121,3 +121,23 @@ document.addEventListener('change', e => {
     document.documentElement.setAttribute('data-theme', e.target.value);
   }
 });
+
+// ---- logo: a notice board with a pinned "new" dot. Drawn here, so no image files or licences. ----
+export function logoSvg(size = 32) {
+  return `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="College Notice Board logo">
+    <rect x="6" y="10" width="52" height="44" rx="9" fill="currentColor" opacity=".2"/>
+    <rect x="6" y="10" width="52" height="44" rx="9" fill="none" stroke="currentColor" stroke-width="3.5"/>
+    <rect x="15" y="21" width="20" height="4" rx="2" fill="currentColor"/>
+    <rect x="15" y="29" width="34" height="3.4" rx="1.7" fill="currentColor" opacity=".85"/>
+    <rect x="15" y="36" width="30" height="3.4" rx="1.7" fill="currentColor" opacity=".85"/>
+    <rect x="15" y="43" width="18" height="3.4" rx="1.7" fill="currentColor" opacity=".85"/>
+    <circle cx="48" cy="15" r="8" fill="#ffd166"/>
+    <circle cx="48" cy="15" r="3" fill="#b7791f"/>
+  </svg>`;
+}
+
+// ---- footer on every page ----
+if (typeof document !== 'undefined' && !document.querySelector('footer.site')) {
+  document.body.insertAdjacentHTML('beforeend',
+    `<footer class="site no-print">College Notice &amp; Announcement Portal &middot; <a href="/feed.xml">RSS feed</a> &middot; IT Fest Hackathon 2026</footer>`);
+}

@@ -23,7 +23,7 @@
       markSeen(n.id);
       document.title = n.title;
       box.innerHTML = `
-        <div class="detail ${n.is_important ? 'important' : ''}">
+        <div class="detail ${n.is_important ? 'important' : ''}" data-cat="${esc(n.category)}">
           <div class="meta">
             <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
             ${n.is_important ? '<span class="badge important">Important</span>' : ''}

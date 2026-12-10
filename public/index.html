@@ -11,6 +11,18 @@
 <body>
   <div id="header"></div>
   <main>
+    <section class="hero" id="hero">
+      <div class="hero-logo" id="heroLogo" aria-hidden="true"></div>
+      <div class="hero-text">
+        <h1>All your college notices, in one place</h1>
+        <p id="heroSub">Exams, events and announcements. No more missed deadlines.</p>
+        <div class="hero-chips" id="heroChips"></div>
+        <div class="hero-actions">
+          <button id="heroSearch">Search notices</button>
+          <button id="heroNotify" class="ghost">&#128276; Get notified</button>
+        </div>
+      </div>
+    </section>
     <div class="banner" id="newBanner" hidden>
       <span id="newBannerText"></span>
       <button class="secondary" id="newBannerClose">Dismiss</button>
@@ -57,7 +69,7 @@
     <div class="pager" id="pager"></div>
   </main>
   <script type="module">
-    import { esc, noticeDate, monthLabel, api, header, targetLabel, isNew, isExpired, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { esc, noticeDate, monthLabel, api, header, logoSvg, targetLabel, isNew, isExpired, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
     import { pushProblem, currentSubscription, subscribe, unsubscribe } from '/push.js';
     document.getElementById('header').innerHTML = header();
 
@@ -135,7 +147,7 @@
           pager.innerHTML = ''; return;
         }
         list.innerHTML = data.items.map(n => `
-          <a class="card ${n.is_important ? 'important' : ''}" href="/notice.html?id=${n.id}">
+          <a class="card ${n.is_important ? 'important' : ''}" data-cat="${esc(n.category)}" href="/notice.html?id=${n.id}">
             <div class="meta">
               <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
               ${n.is_important ? '<span class="badge important">Important</span>' : ''}
@@ -204,7 +216,35 @@
       }
       refreshNotify();
       showWhatsNew();
-      loadArchive(); load();
+      loadArchive(); load();   // the list loads first ...
+      fillHero();              // ... then the banner numbers
+    }
+
+    // ---- hero banner: logo, welcome line and live numbers ----
+    document.getElementById('heroLogo').innerHTML = logoSvg(96);
+    document.getElementById('heroSearch').addEventListener('click', () => {
+      document.getElementById('q').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('q').focus();
+    });
+    document.getElementById('heroNotify').addEventListener('click', () => {
+      const box = document.getElementById('notifyBox');
+      box.open = true;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    async function fillHero() {
+      if (me) {
+        document.getElementById('heroSub').textContent =
+          `Welcome back, ${me.name.split(' ')[0]}. Showing notices for ${me.department}, semester ${me.semester}.`;
+      }
+      try {
+        const [all, important] = await Promise.all([
+          api('/api/notices?limit=1'), api('/api/notices?limit=1&important=1'),
+        ]);
+        const chip = (n, label) => `<span class="chip"><strong>${n}</strong> ${label}</span>`;
+        document.getElementById('heroChips').innerHTML =
+          chip(all.total, all.total === 1 ? 'live notice' : 'live notices') + chip(important.total, 'important') +
+          (me ? chip(me.unread, 'unread for you') : '');
+      } catch { /* the chips are optional */ }
     }
     start();
   </script>
