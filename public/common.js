@@ -104,8 +104,20 @@ export function clearStudent() {
 
 export function header(active) {
   const name = studentToken() ? localStorage.getItem('studentName') : '';
+  const theme = localStorage.getItem('theme') || 'emerald';
+  const options = THEMES.map(([id, label]) => `<option value="${id}"${id === theme ? ' selected' : ''}>${label}</option>`).join('');
   return `<header><div class="bar">
     <a class="brand" href="/">College Notice Board</a>
-    <nav><a href="/">Notices</a> &nbsp; <a href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a> &nbsp; <a href="/admin.html">${active === 'admin' ? 'Admin' : 'Staff'}</a></nav>
+    <nav><a href="/">Notices</a><a href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a><a href="/admin.html">${active === 'admin' ? 'Admin' : 'Staff'}</a>
+      <select id="themePicker" aria-label="Theme">${options}</select></nav>
   </div></header>`;
 }
+
+// ---- themes (colours live in style.css; theme.js applies the saved one before the page is drawn) ----
+const THEMES = [['emerald', 'Emerald'], ['classic', 'Classic blue'], ['maroon', 'Maroon & gold'], ['violet', 'Violet'], ['midnight', 'Midnight (dark)']];
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'themePicker') {
+    localStorage.setItem('theme', e.target.value);
+    document.documentElement.setAttribute('data-theme', e.target.value);
+  }
+});
