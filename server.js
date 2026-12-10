@@ -24,6 +24,13 @@ app.use((req, res, next) => {
   next();
 });
 
+// Pages and API answers that depend on who is logged in must never be cached or restored from the back button.
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/') || req.path === '/admin.html' || req.path === '/student.html') {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+  next();
+});
 app.use(express.static('public'));
 app.use('/uploads', express.static(UPLOAD_DIR, {
   setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff'),

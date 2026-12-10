@@ -127,13 +127,18 @@
       try { me = await api('/api/me'); showAdmin(); }
       catch { localStorage.removeItem('adminToken'); showLogin(); }
     }
+    // Each login/logout starts a new "session". Loaders remember the session they started in and
+    // throw their result away if it changed, so a slow response can never refill the page after logout.
+    let sessionId = 0;
     function showLogin() {
+      sessionId++;
       loginView.hidden = false; adminView.hidden = true;
       // Never leave the previous user's numbers or lists in the page.
       for (const id of ['stats', 'adminList', 'staffList', 'studentList']) document.getElementById(id).innerHTML = '';
       flash.hidden = true; formWrap.hidden = true;
     }
     function showAdmin() {
+      sessionId++;
       loginView.hidden = true; adminView.hidden = false;
       document.getElementById('whoami').textContent = `${me.username} (${me.role})`;
       staffView.hidden = me.role !== 'admin';
@@ -141,6 +146,8 @@
       if (me.role === 'admin') { loadStaff(); loadStudents(); }
     }
     start();
+    // If the browser restores this page from its back/forward cache, check the login again from scratch.
+    window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
     document.getElementById('loginForm').addEventListener('submit', async e => {
       e.preventDefault();
@@ -190,14 +197,16 @@
 
     const card = (value, label) => `<div class="stat"><div class="stat-num">${value}</div><div class="stat-label">${label}</div></div>`;
     async function loadStats() {
+      const sid = sessionId;
       try {
         const s = await api('/api/stats');
+        if (sid !== sessionId) return;
         const cards = [card(s.active, 'Live notices'), card(s.important, 'Important'), card(s.expired, 'Expired'),
           card(`${s.byCategory.exam} / ${s.byCategory.event} / ${s.byCategory.general}`, 'Exam / Event / General'),
           card(s.views, 'Total views'), card(s.mine, 'Published by me')];
         if (s.students !== undefined) cards.push(card(s.students, 'Students'), card(s.subscribers, 'Push subscribers'));
         document.getElementById('stats').innerHTML = cards.join('');
-      } catch (err) { document.getElementById('stats').innerHTML = ''; }
+      } catch (err) { if (sid === sessionId) document.getElementById('stats').innerHTML = ''; }
     }
 
     function handleAuthError(err) {
@@ -233,10 +242,12 @@
     const canModify = n => me && (me.role === 'admin' || n.created_by === me.username);
 
     async function loadList() {
+      const sid = sessionId;
       const el = document.getElementById('adminList');
       let notices;
       try { notices = (await api('/api/notices?expired=1&limit=100')).items; }
-      catch (err) { handleAuthError(err); el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; return; }
+      catch (err) { if (sid !== sessionId) return; handleAuthError(err); el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; return; }
+      if (sid !== sessionId) return;
       if (!notices.length) { el.innerHTML = '<div class="empty">No notices yet.</div>'; return; }
       el.innerHTML = notices.map(n => `
         <div class="admin-item">
@@ -284,16 +295,17 @@
 
     // ---- staff accounts (admin only) ----
     async function loadStaff() {
-      // (students are loaded by loadStudents below)
+      const sid = sessionId;
       const el = document.getElementById('staffList');
       try {
         const users = await api('/api/staff');
+        if (sid !== sessionId) return;
         el.innerHTML = users.map(u => `
           <div class="admin-item">
             <div><strong>${esc(u.username)}</strong> <span class="badge ${u.role === 'admin' ? 'important' : 'general'}">${esc(u.role)}</span></div>
             ${u.username === me.username ? '<span class="muted">you</span>' : `<button class="danger" data-user="${u.id}">Delete</button>`}
           </div>`).join('');
-      } catch (err) { el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; }
+      } catch (err) { if (sid === sessionId) el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; }
     }
     document.getElementById('staffForm').addEventListener('submit', async e => {
       e.preventDefault();
@@ -313,15 +325,17 @@
     });
     // ---- registered students (admin only) ----
     async function loadStudents() {
+      const sid = sessionId;
       const el = document.getElementById('studentList');
       try {
         const students = await api('/api/students');
+        if (sid !== sessionId) return;
         el.innerHTML = students.length ? students.map(s => `
           <div class="admin-item">
             <div><strong>${esc(s.name)}</strong> <span class="meta">${esc(s.student_id)} &middot; ${esc(s.department)}, semester ${s.semester}</span></div>
             <button class="danger" data-student="${s.id}">Remove</button>
           </div>`).join('') : '<div class="empty">No students registered yet.</div>';
-      } catch (err) { el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; }
+      } catch (err) { if (sid === sessionId) el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; }
     }
     document.getElementById('studentList').addEventListener('click', async e => {
       const id = e.target.dataset.student;

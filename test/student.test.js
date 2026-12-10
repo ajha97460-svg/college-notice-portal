@@ -153,3 +153,10 @@ test('dashboard stats: staff only, with admin-only extras', async () => {
   assert.equal(ts.students, undefined);
   assert.equal(ts.subscribers, undefined);
 });
+
+test('pages and API answers tied to a login are never cached (no stale data after logout or Back)', async () => {
+  for (const path of ['/admin.html', '/student.html', '/api/notices', '/api/stats']) {
+    const res = await call(path, { admin: path === '/api/stats' ? adminToken : undefined });
+    assert.equal(res.headers.get('cache-control'), 'no-store', path);
+  }
+});
