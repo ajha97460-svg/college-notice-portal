@@ -418,4 +418,4 @@ html[data-theme="midnight"] .error, html[data-theme="midnight"] .empty.error { c
 .hero2-inner { z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .hero2::after { animation: none; } }
 /* staff pages show no student login (header button is swapped in common.js; footer link is hidden here) */
-.staff-page .foot-student { display: none; }
+.staff-page .foot-student, .staff-in .foot-student { display: none; }

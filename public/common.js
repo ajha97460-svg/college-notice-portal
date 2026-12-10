@@ -102,21 +102,45 @@ export function clearStudent() {
   localStorage.removeItem('studentName');
 }
 
+// ---- staff who are logged in never see the student login (header or footer) ----
+const staffSession = () => !!localStorage.getItem('adminToken');
+let lastActive;   // remembers how the page drew its header, so it can be redrawn
+function syncStaffState() { document.body?.classList.toggle('staff-in', staffSession()); }
+
 export function header(active) {
+  lastActive = active;
+  syncStaffState();
   const name = studentToken() ? localStorage.getItem('studentName') : '';
-  // Visitors and students do not see a staff link. Staff who are logged in get a "Dashboard" link instead.
-  const staffIn = !!localStorage.getItem('adminToken') || active === 'admin';
+  // Visitors and students do not see a staff link. Staff who are logged in get a "Dashboard" button instead of "Student login".
+  const staffIn = staffSession() || active === 'admin';
   const theme = localStorage.getItem('theme') || 'executive';
   const options = THEMES.map(([id, label]) => `<option value="${id}"${id === theme ? ' selected' : ''}>${label}</option>`).join('');
   return `<header id="siteHeader"><div class="bar">
     <a class="brand" href="/" aria-label="College Notice Board - home"><img class="brand-logo" src="/logo.png" alt="College Notice Board" width="93" height="64"></a>
-    <nav><a class="nav-link" href="/">Notices</a>${staffIn ? '<a class="nav-link" href="/admin.html">Dashboard</a>' : ''}
+    <nav><a class="nav-link" href="/">Notices</a>${active === 'admin' ? '<a class="nav-link" href="/admin.html">Dashboard</a>' : ''}
       <select id="themePicker" aria-label="Theme">${options}</select>
       ${active === 'admin'
         ? '<a class="nav-cta" href="/">View notices</a>'                       // staff pages: no student login here
-        : `<a class="nav-cta" href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a>`}</nav>
+        : staffIn
+          ? '<a class="nav-cta" href="/admin.html">Dashboard</a>'               // public pages, staff logged in: no student login either
+          : `<a class="nav-cta" href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a>`}</nav>
   </div></header>`;
 }
+
+// A saved staff login can be old (sessions last 12 hours). Check it once, so an expired one
+// cannot hide the student login from an ordinary visitor.
+async function verifyStaffSession() {
+  const token = localStorage.getItem('adminToken');
+  if (!token) return;
+  let ok = true;
+  try { ok = (await fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })).status !== 401; } catch { return; } // offline: keep as is
+  if (ok) return;
+  localStorage.removeItem('adminToken');
+  syncStaffState();
+  const h = document.getElementById('header');
+  if (h && lastActive !== 'admin') h.innerHTML = header(lastActive);
+}
+if (typeof document !== 'undefined') { syncStaffState(); window.addEventListener('load', verifyStaffSession); }
 
 // header turns into frosted glass once the page is scrolled
 function markScrolled() { document.getElementById('siteHeader')?.classList.toggle('scrolled', window.scrollY > 24); }
