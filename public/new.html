@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>College Notice Board - every exam date, event and announcement in 3D</title>
+  <meta name="description" content="One place for every college notice. Search, filter, browse the archive and get notified, in an interactive 3D notice board.">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/rss+xml" title="College notices" href="/feed.xml">
+  <link rel="preload" href="/vendor/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- runs before the page is drawn, so the saved Day/Night choice shows with no flash -->
+  <script>try { document.documentElement.classList.add('js'); document.documentElement.dataset.mode = localStorage.getItem('newMode') || 'dark'; } catch (e) {}</script>
+  <style>
+/* =====================================================================
+   College Notice Board - the 3D student frontend (public/new.html)
+   One self-contained file: styles, page and scripts. It uses the same server and API as the classic site.
+   ===================================================================== */
+@font-face { font-family: "Plus Jakarta Sans"; src: url("/vendor/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+
+/* ---------- colours: Night (default) and Day. Every colour comes from these variables ---------- */
+html[data-mode="dark"] {
+  --bg: #060b1c; --bg2: #0c1738; --text: #eef3ff; --muted: #aebbd8; --line: rgba(255, 255, 255, .16);
+  --glass: rgba(15, 27, 62, .62); --solid: #101c3f; --field: rgba(255, 255, 255, .07);
+  --primary: #7aa2ff; --on-primary: #08122b; --accent: #ffd166; --p3d: #cfe0ff;
+  --exam: #ef5a61; --event: #34a6e8; --general: #9d83f2;
+  --b-exam: #c0303a; --b-event: #0b6fb0; --b-general: #6a4cc4; --b-imp: #8a5a08; --b-new: #0b6e66; --b-exp: #586377;
+  --important: rgba(255, 209, 102, .12); --important-line: rgba(255, 209, 102, .5);
+  --ok-bg: rgba(74, 222, 128, .14); --ok-text: #9af0b8; --err: #ff9aa0;
+  --shadow: 0 10px 40px -12px rgba(0, 0, 0, .6); --shadow-hover: 0 28px 60px -18px rgba(0, 0, 0, .75);
+  color-scheme: dark;
+}
+html[data-mode="light"] {
+  --bg: #eef2fb; --bg2: #dde6f8; --text: #0f172a; --muted: #44536d; --line: rgba(15, 23, 42, .16);
+  --glass: rgba(255, 255, 255, .74); --solid: #ffffff; --field: rgba(15, 23, 42, .05);
+  --primary: #1d3f8f; --on-primary: #ffffff; --accent: #8a5a08; --p3d: #1d3f8f;
+  --exam: #c23a3a; --event: #0b6fb0; --general: #6a4cc4;
+  --b-exam: #b42334; --b-event: #0b67a3; --b-general: #5b3fb0; --b-imp: #86570a; --b-new: #0b6a62; --b-exp: #586377;
+  --important: #fdf3d6; --important-line: #e3cf95;
+  --ok-bg: #e7f4ec; --ok-text: #1a5a34; --err: #b42334;
+  --shadow: 0 10px 34px -14px rgba(15, 31, 69, .35); --shadow-hover: 0 26px 54px -20px rgba(15, 31, 69, .5);
+  color-scheme: light;
+}
+:root { --hdr: 72px; --radius: 22px; --ease: cubic-bezier(.2, .8, .2, 1); }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+body { margin: 0; font-family: "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background: linear-gradient(180deg, var(--bg), var(--bg2) 60%, var(--bg)); background-attachment: fixed; color: var(--text); line-height: 1.6;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+body.modal-open { overflow: hidden; }
+h1, h2, h3, h4 { margin: 0; line-height: 1.18; letter-spacing: -.02em; font-weight: 780; }
+a { color: var(--primary); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* the 3D scene lives on a fixed canvas behind everything */
+#bg3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+.aurora { position: fixed; inset: -15% -10% 20% -10%; z-index: 0; pointer-events: none; filter: blur(70px); opacity: .85;
+  background: radial-gradient(38% 46% at 18% 24%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 70%),
+              radial-gradient(34% 42% at 84% 14%, color-mix(in srgb, var(--general) 30%, transparent), transparent 70%),
+              radial-gradient(30% 40% at 62% 76%, color-mix(in srgb, var(--event) 24%, transparent), transparent 70%);
+  animation: drift 24s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate3d(3%, 5%, 0) scale(1.1) rotate(3deg); } }
+main, footer.site { position: relative; z-index: 2; }
+
+/* ---------- navigation ---------- */
+#nav { position: fixed; top: 0; left: 0; right: 0; height: var(--hdr); z-index: 60; display: flex; align-items: center; transition: background .3s, box-shadow .3s, border-color .3s;
+  border-bottom: 1px solid transparent; }
+#nav.scrolled { background: color-mix(in srgb, var(--solid) 80%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  border-bottom-color: var(--line); box-shadow: 0 8px 30px -14px rgba(0, 0, 0, .5); }
+.bar { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.brand { display: flex; align-items: center; }
+.brand img { display: block; height: 58px; width: auto; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .4)); transition: transform .25s; }
+.brand:hover img { transform: scale(1.05) rotate(-1.5deg); }
+.nav-links { display: flex; align-items: center; gap: 4px; }
+.nav-links a, .nav-links button.link { color: var(--text); text-decoration: none; padding: 8px 14px; border-radius: 999px; font-weight: 650; font-size: .95rem; background: none; border: 0; cursor: pointer; font-family: inherit; }
+.nav-links a:hover, .nav-links button.link:hover { background: var(--field); }
+.btn { font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 999px; padding: 11px 22px; color: var(--on-primary); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 82%, #fff), var(--primary));
+  box-shadow: 0 12px 24px -10px color-mix(in srgb, var(--primary) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, .4); transition: transform .15s var(--ease), box-shadow .15s, filter .15s; }
+.btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.btn.ghost { background: var(--field); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+.btn.danger { background: var(--b-exam); color: #fff; }
+.btn.sm { padding: 8px 16px; font-size: .9rem; }
+.icon-btn { width: 42px; height: 42px; padding: 0; border-radius: 50%; }
+
+/* ---------- hero ---------- */
+.hero { min-height: 100svh; display: flex; align-items: center; padding: calc(var(--hdr) + 24px) 24px 120px; pointer-events: none; position: relative; }
+.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 86%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 38%, transparent 66%); }
+.hero-inner { position: relative; width: 100%; max-width: 1200px; margin: 0 auto; }
+.hero-copy { max-width: 580px; pointer-events: auto; }
+.eyebrow { display: inline-flex; align-items: center; gap: 9px; padding: 7px 15px; border-radius: 999px; font-size: .85rem; font-weight: 650; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); }
+.eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: #5ef2b0; animation: ping 2s ease-out infinite; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(94, 242, 176, .7); } 70%, 100% { box-shadow: 0 0 0 10px rgba(94, 242, 176, 0); } }
+.hero h1 { margin: 18px 0 16px; font-size: clamp(2.5rem, 6.4vw, 4.6rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.04; }
+.grad { background: linear-gradient(90deg, var(--primary), #b9a7ff 55%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { margin: 0 0 26px; font-size: clamp(1rem, 1.5vw, 1.18rem); color: var(--muted); max-width: 52ch; }
+.search { display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 999px; background: #fff; color: #0f172a; max-width: 560px;
+  box-shadow: 0 26px 50px -18px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .5), 0 0 44px -8px color-mix(in srgb, var(--primary) 55%, transparent); }
+.search svg { flex: none; margin-left: 14px; color: #64748b; }
+.search input { flex: 1; min-width: 0; border: 0; background: transparent; color: #0f172a; padding: 12px 10px; font: inherit; font-size: 1rem; }
+.search input:focus { outline: none; }
+.search input::placeholder { color: #64748b; }
+.search .btn { padding: 12px 24px; }
+.chips { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.chip { display: inline-flex; align-items: baseline; gap: 7px; padding: 8px 17px; border-radius: 999px; font-size: .9rem; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); }
+.chip strong { font-size: 1.3rem; font-weight: 800; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+.hint { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); pointer-events: none; text-align: center; color: var(--muted); font-size: .85rem; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.hint .mouse { width: 24px; height: 38px; border: 2px solid var(--muted); border-radius: 14px; position: relative; }
+.hint .mouse::after { content: ""; position: absolute; left: 50%; top: 7px; width: 4px; height: 8px; margin-left: -2px; border-radius: 3px; background: var(--muted); animation: wheel 1.6s ease-in-out infinite; }
+@keyframes wheel { 0% { opacity: 1; transform: translateY(0); } 80%, 100% { opacity: 0; transform: translateY(12px); } }
+
+/* ---------- ticker ---------- */
+.ticker-wrap { max-width: 1200px; margin: -52px auto 0; padding: 0 24px; position: relative; z-index: 5; }
+.ticker { display: flex; align-items: center; overflow: hidden; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shadow-hover); backdrop-filter: blur(16px); }
+.ticker-label { flex: none; padding: 13px 22px; font-weight: 800; font-size: .85rem; letter-spacing: .07em; text-transform: uppercase; color: #fff; background: linear-gradient(135deg, var(--b-imp), #b9821c); }
+.ticker-track { flex: 1; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.ticker-move { display: inline-flex; white-space: nowrap; animation: marquee 40s linear infinite; }
+.ticker:hover .ticker-move { animation-play-state: paused; }
+.ticker-move a { padding: 0 26px; color: var(--text); text-decoration: none; font-weight: 650; font-size: .95rem; }
+.ticker-move a::before { content: "\2605"; margin-right: 10px; color: var(--accent); }
+.ticker-move a:hover { color: var(--primary); }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ---------- sections ---------- */
+.sec { max-width: 1200px; margin: 0 auto; padding: 72px 24px 0; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.head h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.head p { margin: 6px 0 0; color: var(--muted); }
+.kicker { display: block; margin-bottom: 8px; font-size: .8rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--primary); }
+.glass { background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); box-shadow: var(--shadow); }
+.muted { color: var(--muted); }
+.error { color: var(--err); min-height: 1.3em; margin: 0; font-weight: 600; }
+.ok { background: var(--ok-bg); color: var(--ok-text); border-radius: 12px; padding: 10px 14px; font-weight: 600; }
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 auto 22px; max-width: 1200px; padding: 13px 20px; border-radius: 16px; background: var(--ok-bg); color: var(--ok-text); font-weight: 650; border: 1px solid var(--line); }
+.banner .btn { padding: 6px 14px; }
+
+/* category tiles */
+.cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.cat-tile { --cat: var(--primary); position: relative; overflow: hidden; display: flex; align-items: center; gap: 18px; width: 100%; text-align: left; padding: 24px; color: var(--text); font: inherit; cursor: pointer;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .12s ease-out, box-shadow .25s, border-color .25s; }
+.cat-tile::after { content: ""; position: absolute; right: -50px; top: -50px; width: 170px; height: 170px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, var(--cat) 36%, transparent), transparent 70%); }
+.cat-tile:hover { box-shadow: var(--shadow-hover); border-color: color-mix(in srgb, var(--cat) 60%, var(--line)); }
+.cat-text strong { display: block; font-size: 1.18rem; font-weight: 780; }
+.cat-text span { color: var(--muted); font-size: .92rem; }
+.cat-count { margin-left: auto; font-size: 2.2rem; font-weight: 800; letter-spacing: -.03em; color: var(--cat); }
+[data-cat="exam"] { --cat: var(--exam); } [data-cat="event"] { --cat: var(--event); } [data-cat="general"] { --cat: var(--general); }
+.card-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; color: #fff; --cat: var(--primary);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--cat) 78%, #fff), var(--cat));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--cat) 58%, #000), 0 14px 22px -8px color-mix(in srgb, var(--cat) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); transition: transform .25s var(--ease); }
+[data-cat] > .card-icon, [data-cat] .card-top .card-icon { --cat: inherit; }
+.card-icon svg { width: 25px; height: 25px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .3)); }
+.card-icon.big { width: 72px; height: 72px; border-radius: 22px; box-shadow: 0 8px 0 color-mix(in srgb, var(--cat) 58%, #000), 0 20px 30px -10px color-mix(in srgb, var(--cat) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.card-icon.big svg { width: 38px; height: 38px; }
+.cat-tile .card-icon { width: 60px; height: 60px; border-radius: 19px; }
+.cat-tile .card-icon svg { width: 31px; height: 31px; }
+
+/* filters */
+.filterbar { padding: 14px; margin-bottom: 18px; position: relative; z-index: 20; }
+@media (min-height: 760px) and (min-width: 641px) { .filterbar { position: sticky; top: calc(var(--hdr) + 8px); } }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; }
+.toolbar > * { min-width: 0; }
+input, select, textarea { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 13px; padding: 10px 14px; max-width: 100%; transition: border-color .15s, box-shadow .15s; }
+select option { color: #0f172a; background: #fff; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 26%, transparent); }
+input::placeholder { color: var(--muted); }
+.toolbar input[type=search] { flex: 1; min-width: 200px; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.tab { font: inherit; font-weight: 650; cursor: pointer; padding: 8px 18px; border-radius: 999px; color: var(--text); background: var(--field); border: 1px solid var(--line); transition: background .15s, transform .15s; }
+.tab:hover { transform: translateY(-1px); }
+.tab.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+details.notify { margin-bottom: 18px; padding: 14px 18px; }
+details.notify summary { cursor: pointer; font-weight: 700; }
+.notify-body { display: grid; gap: 12px; margin-top: 12px; }
+label { display: grid; gap: 5px; font-weight: 650; font-size: .9rem; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+
+/* notice cards */
+#list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.card { --cat: var(--line); position: relative; display: flex; flex-direction: column; gap: 10px; padding: 22px; overflow: hidden; overflow-wrap: anywhere; color: inherit; text-decoration: none; transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .12s ease-out, box-shadow .25s, border-color .25s, translate .25s;
+  animation: rise .6s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, var(--cat), color-mix(in srgb, var(--cat) 40%, #fff)); }
+.card::after, .step::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s; mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 45%); }
+.card:hover, .step:hover { translate: 0 -5px; box-shadow: 0 34px 60px -22px color-mix(in srgb, var(--cat) 55%, rgba(0, 0, 0, .6)); border-color: color-mix(in srgb, var(--cat) 50%, var(--line)); }
+.card:hover::after, .step:hover::after { opacity: 1; }
+.card.important { background: linear-gradient(160deg, var(--important), var(--glass)); border-color: var(--important-line); }
+.card .card-icon { transform: translateZ(28px); }
+.card:hover .card-icon { transform: translateZ(28px) translateY(-2px) rotate(-4deg); }
+.card-top { display: flex; align-items: center; gap: 14px; }
+.card h3 { font-size: 1.2rem; transform: translateZ(12px); }
+.card p { margin: 0; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--line); font-size: .86rem; color: var(--muted); }
+.more { color: var(--primary); font-weight: 750; white-space: nowrap; }
+.more::after { content: " \2192"; display: inline-block; transition: transform .2s; }
+.card:hover .more::after { transform: translateX(5px); }
+.meta { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.badge { display: inline-block; padding: 3px 11px; border-radius: 999px; color: #fff; font-size: .72rem; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; }
+.badge.exam { background: var(--b-exam); } .badge.event { background: var(--b-event); } .badge.general { background: var(--b-general); }
+.badge.important { background: var(--b-imp); } .badge.new { background: var(--b-new); } .badge.expired { background: var(--b-exp); }
+.empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 56px 0; }
+.empty.error { color: var(--err); }
+.pager { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 28px 0 0; }
+.skel { height: 200px; border-radius: var(--radius); border: 1px solid var(--line); background: linear-gradient(100deg, var(--glass) 30%, var(--field) 50%, var(--glass) 70%); background-size: 220% 100%; animation: shimmer 1.3s linear infinite; }
+@keyframes shimmer { to { background-position: -220% 0; } }
+@keyframes rise { from { opacity: 0; transform: perspective(900px) translateY(28px) rotateX(10deg); } }
+
+/* how it works */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.step { position: relative; overflow: hidden; padding: 30px 26px; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .12s ease-out, box-shadow .25s, translate .25s; }
+.step-no { position: absolute; top: 14px; right: 22px; font-size: 3.6rem; font-weight: 800; letter-spacing: -.05em; line-height: 1; color: color-mix(in srgb, var(--primary) 20%, transparent); }
+.step h3 { margin: 18px 0 8px; font-size: 1.2rem; }
+.step p { margin: 0; color: var(--muted); }
+.reveal { opacity: 1; }
+.js .reveal { opacity: 0; transform: translateY(30px); transition: opacity .7s ease, transform .7s var(--ease); }
+.js .reveal.in { opacity: 1; transform: none; }
+
+/* footer */
+footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%, transparent); border-top: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.foot { max-width: 1200px; margin: 0 auto; padding: 48px 24px 28px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 34px; }
+.foot img { height: 80px; width: auto; display: block; margin-bottom: 12px; }
+.foot p { margin: 0; color: var(--muted); max-width: 34ch; font-size: .95rem; }
+.foot h4 { font-size: .95rem; margin-bottom: 12px; }
+.foot a { display: block; color: var(--muted); text-decoration: none; margin-bottom: 8px; font-size: .94rem; }
+.foot a:hover { color: var(--text); text-decoration: underline; }
+.foot-bottom { max-width: 1200px; margin: 0 auto; padding: 16px 24px 28px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; }
+
+/* ---------- modals ---------- */
+.modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 18px; background: rgba(3, 7, 20, .68); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; } }
+.sheet { position: relative; width: min(800px, 100%); max-height: min(92vh, 900px); overflow: auto; padding: 32px; background: var(--solid); border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 40px 90px -20px rgba(0, 0, 0, .8);
+  animation: pop .5s var(--ease); --cat: var(--line); }
+.sheet.narrow { width: min(500px, 100%); }
+.sheet::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--cat), color-mix(in srgb, var(--cat) 40%, #fff)); }
+@keyframes pop { from { opacity: 0; transform: perspective(900px) translateY(40px) rotateX(16deg) scale(.95); } }
+.close { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--field); color: var(--text); font-size: 1.3rem; cursor: pointer; line-height: 1; }
+.close:hover { background: var(--line); }
+.d-head { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 6px; padding-right: 40px; }
+.d-title h2 { margin: 10px 0 8px; font-size: clamp(1.5rem, 3.4vw, 2.2rem); font-weight: 800; }
+.d-body { white-space: pre-wrap; margin: 18px 0 0; font-size: 1.06rem; line-height: 1.75; }
+.attach { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.attach img { max-width: 100%; max-height: 420px; border-radius: 16px; border: 1px solid var(--line); display: block; margin: 10px 0; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; align-items: center; }
+.form { display: grid; gap: 14px; margin-top: 16px; }
+.auth-logo { display: flex; justify-content: center; margin-bottom: 8px; }
+.auth-logo img { height: 96px; width: auto; animation: float 4.5s ease-in-out infinite; filter: drop-shadow(0 14px 14px rgba(0, 0, 0, .4)); }
+@keyframes float { 50% { transform: translateY(-8px) rotate(-2deg); } }
+.profile { display: grid; gap: 6px; padding: 16px; border-radius: 18px; background: var(--field); border: 1px solid var(--line); }
+.toast { position: fixed; left: 50%; bottom: 28px; z-index: 200; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; padding: 12px 22px; border-radius: 999px; font-weight: 650;
+  background: var(--solid); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow-hover); transition: opacity .3s, transform .3s var(--ease); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1060px) { #list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+  .cats, .steps { grid-template-columns: 1fr; }
+  .foot { grid-template-columns: 1fr 1fr; }
+  .hero::before { background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 88%, transparent), color-mix(in srgb, var(--bg) 40%, transparent) 70%, transparent); }
+}
+@media (max-width: 640px) {
+  :root { --hdr: 64px; }
+  .bar { padding: 0 14px; }
+  .brand img { height: 48px; }
+  .nav-links .opt { display: none; }
+  .hero { padding: calc(var(--hdr) + 14px) 16px 110px; align-items: flex-start; }
+  .sec { padding: 56px 16px 0; }
+  .ticker-wrap { padding: 0 14px; margin-top: -44px; }
+  .ticker-label { padding: 11px 13px; font-size: .72rem; }
+  .filterbar { position: static; padding: 12px; }
+  .toolbar > * { flex: 1 1 100%; }
+  .toolbar select, .toolbar .btn { flex: 1 1 45%; }
+  #list { grid-template-columns: 1fr; }
+  .sheet { padding: 24px 18px; border-radius: 22px; }
+  .d-head { gap: 14px; }
+  .card-icon.big { width: 56px; height: 56px; border-radius: 18px; } .card-icon.big svg { width: 30px; height: 30px; }
+  .foot { grid-template-columns: 1fr; padding-top: 38px; }
+  .search .btn { padding: 11px 16px; }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .js .reveal { opacity: 1; transform: none; }
+}
+@media print {
+  body > *:not(#noticeModal) { display: none !important; }
+  #noticeModal { position: static; background: none; padding: 0; backdrop-filter: none; }
+  .sheet { box-shadow: none; border: 0; max-height: none; overflow: visible; color: #000; background: #fff; }
+  .close, .actions { display: none !important; }
+}
+  </style>
+</head>
+<body>
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <header id="nav">
+    <div class="bar">
+      <a class="brand" href="#top" aria-label="College Notice Board - top"><img src="/logo.png" alt="College Notice Board" width="85" height="58"></a>
+      <nav class="nav-links" aria-label="Main">
+        <a class="opt" href="#notices">Notices</a>
+        <a class="opt" href="#how">How it works</a>
+        <button class="btn ghost icon-btn" id="modeBtn" type="button" aria-label="Switch to day mode" title="Day / Night">&#9728;</button>
+        <button class="btn sm" id="acctBtn" type="button">Student login</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ================= hero ================= -->
+    <section class="hero" aria-labelledby="h1">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <span class="eyebrow"><i></i> Live college notice board</span>
+          <h1 id="h1">Never miss a <span class="grad">college notice</span> again.</h1>
+          <p class="lead" id="lead">Exams, events and announcements in one place. Search them, filter them and get notified, with no account needed.</p>
+          <form class="search" id="heroForm" role="search">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="heroQ" type="search" placeholder="Search exams, results, holidays..." aria-label="Search notices" autocomplete="off">
+            <button class="btn" type="submit">Search</button>
+          </form>
+          <div class="chips" id="chips"></div>
+          <div class="hero-actions">
+            <a class="btn" href="#notices">Browse notices</a>
+            <button class="btn ghost" id="heroNotify" type="button">&#128276; Get notified</button>
+          </div>
+        </div>
+      </div>
+      <div class="hint" aria-hidden="true"><span class="mouse"></span><span id="hintText">Hover the floating cards. Each one is a real notice. Click to open.</span></div>
+    </section>
+
+    <div class="ticker-wrap" id="tickerWrap" hidden>
+      <div class="ticker" aria-label="Important notices">
+        <span class="ticker-label">Important</span>
+        <div class="ticker-track"><div class="ticker-move" id="tickerMove"></div></div>
+      </div>
+    </div>
+
+    <!-- ================= browse ================= -->
+    <section class="sec" id="browse">
+      <div class="banner" id="banner" hidden><span id="bannerText"></span><button class="btn ghost" id="bannerClose" type="button">Dismiss</button></div>
+      <div class="head reveal"><div><span class="kicker">Browse</span><h2>Find what you need, fast</h2><p>Pick a category to jump straight to its notices.</p></div></div>
+      <div class="cats reveal" id="cats"></div>
+    </section>
+
+    <section class="sec" id="notices">
+      <div class="head reveal"><div><span class="kicker">Latest</span><h2>Notices</h2></div><span class="muted" id="summary"></span></div>
+      <div class="filterbar glass">
+        <div class="toolbar">
+          <input type="search" id="q" placeholder="Search notices..." aria-label="Search notices">
+          <select id="department" aria-label="Department"><option value="">All departments</option></select>
+          <select id="semester" aria-label="Semester"><option value="">All semesters</option></select>
+          <select id="month" aria-label="Archive month"><option value="">All dates (archive)</option></select>
+          <button class="btn ghost sm" id="clear" type="button">Clear</button>
+        </div>
+        <div class="tabs" id="tabs" role="group" aria-label="Category">
+          <button class="tab active" data-cat="" type="button">All</button>
+          <button class="tab" data-cat="exam" type="button">Exams</button>
+          <button class="tab" data-cat="event" type="button">Events</button>
+          <button class="tab" data-cat="general" type="button">General</button>
+        </div>
+      </div>
+      <details class="notify glass" id="notifyBox">
+        <summary>&#128276; Get notified about new notices (no login needed)</summary>
+        <div class="notify-body">
+          <p class="muted" style="margin:0">Choose what you want to hear about. You will get a notification on this device when a matching notice is published.</p>
+          <div class="row">
+            <label>Category <select id="nCategory"><option value="">All categories</option><option value="exam">Exams</option><option value="event">Events</option><option value="general">General</option></select></label>
+            <label>Department <select id="nDepartment"><option value="">All departments</option></select></label>
+            <label>Semester <select id="nSemester"><option value="">All semesters</option></select></label>
+          </div>
+          <div class="row">
+            <button class="btn sm" id="nOn" type="button">Turn on notifications</button>
+            <button class="btn ghost sm" id="nOff" type="button" hidden>Turn off</button>
+            <a href="/feed.xml">RSS feed</a>
+          </div>
+          <div class="muted" id="nStatus" role="status"></div>
+        </div>
+      </details>
+      <div id="list" aria-live="polite"></div>
+      <div class="pager" id="pager"></div>
+    </section>
+
+    <!-- ================= how it works ================= -->
+    <section class="sec" id="how">
+      <div class="head reveal"><div><span class="kicker">How it works</span><h2>From the office to your pocket</h2><p>Three simple steps keep everyone informed.</p></div></div>
+      <div class="steps reveal" id="steps"></div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="foot">
+      <div><img src="/logo.png" alt="College Notice Board logo" width="117" height="80"><p>One place for every exam date, event and announcement, so no student misses what matters.</p></div>
+      <div><h4>Explore</h4><a href="#notices">All notices</a><a href="#how">How it works</a><a href="/feed.xml">RSS feed</a></div>
+      <div><h4>For staff</h4><a href="/admin.html">Staff login</a><a href="/admin.html">Publish a notice</a></div>
+      <div><h4>About</h4><a href="/">Classic view</a><span class="muted">IT Fest Hackathon 2026</span></div>
+    </div>
+    <div class="foot-bottom">Built for students and staff. Works on phones, tablets and computers.</div>
+  </footer>
+
+  <!-- notice details -->
+  <div class="modal" id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="dTitle" hidden>
+    <div class="sheet" id="sheet"></div>
+  </div>
+  <!-- student account -->
+  <div class="modal" id="acctModal" role="dialog" aria-modal="true" aria-labelledby="aTitle" hidden>
+    <div class="sheet narrow" id="acctSheet"></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ====================================================================== page logic ====================================================================== -->
+  <script type="module">
+    import { api, esc, noticeDate, fmtDay, targetLabel, isNew, isExpired, markSeen, isImageFile, monthLabel, countUp, catIcon, studentToken, saveStudent, clearStudent, watchReveals, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { pushProblem, currentSubscription, subscribe, unsubscribe } from '/push.js';
+
+    const $ = (s, r = document) => r.querySelector(s);
+    const state = { q: '', category: '', month: '', department: '', semester: '', page: 1 };
+    let me = null;                       // the logged-in student, if any
+    let lastFocus = null;
+
+    const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2800); };
+    const goTo = id => $(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // ---------- navigation bar, Day / Night ----------
+    const nav = $('#nav');
+    const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 24);
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    const paintMode = () => {
+      const dark = document.documentElement.dataset.mode === 'dark';
+      $('#modeBtn').innerHTML = dark ? '&#9728;' : '&#9790;';
+      $('#modeBtn').setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode');
+    };
+    $('#modeBtn').addEventListener('click', () => {
+      const next = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.mode = next; localStorage.setItem('newMode', next); paintMode();
+      window.dispatchEvent(new Event('modechange'));
+    });
+    paintMode();
+
+    // ---------- filters ----------
+    const deptOpts = DEPARTMENTS.map(d => `<option>${esc(d)}</option>`).join('');
+    const semOpts = SEMESTERS.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
+    $('#department').insertAdjacentHTML('beforeend', deptOpts); $('#semester').insertAdjacentHTML('beforeend', semOpts);
+    $('#nDepartment').insertAdjacentHTML('beforeend', deptOpts); $('#nSemester').insertAdjacentHTML('beforeend', semOpts);
+
+    const refilter = () => { state.page = 1; load(); };
+    const setCategory = cat => { $('#tabs').querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.cat === cat)); state.category = cat; refilter(); };
+    const setQuery = q => { state.q = q.trim(); $('#q').value = state.q; refilter(); };
+    let timer;
+    $('#q').addEventListener('input', e => { clearTimeout(timer); timer = setTimeout(() => { state.q = e.target.value.trim(); refilter(); }, 250); });
+    for (const key of ['month', 'department', 'semester']) $('#' + key).addEventListener('change', e => { state[key] = e.target.value; refilter(); });
+    $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) setCategory(b.dataset.cat); });
+    $('#clear').addEventListener('click', () => {
+      Object.assign(state, { q: '', category: '', month: '', department: '', semester: '', page: 1 });
+      for (const id of ['q', 'heroQ', 'month', 'department', 'semester']) $('#' + id).value = '';
+      $('#tabs').querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0)); load();
+    });
+    $('#heroForm').addEventListener('submit', e => { e.preventDefault(); setQuery($('#heroQ').value); goTo('#notices'); });
+
+    // ---------- the notice grid ----------
+    const list = $('#list'), pager = $('#pager');
+    async function load() {
+      list.innerHTML = '<div class="skel"></div>'.repeat(6);
+      const params = new URLSearchParams({ limit: 9 });
+      for (const [k, v] of Object.entries(state)) if (v) params.set(k, v);
+      try {
+        const data = await api('/api/notices?' + params);
+        $('#summary').textContent = data.total ? `${data.total} notice${data.total === 1 ? '' : 's'}` : '';
+        if (!data.items.length) { list.innerHTML = '<div class="empty">No notices found. Try clearing the filters.</div>'; pager.innerHTML = ''; return; }
+        list.innerHTML = data.items.map((n, i) => `
+          <a class="card glass${n.is_important ? ' important' : ''}" data-cat="${esc(n.category)}" data-id="${n.id}" style="--i:${i}" href="#/notice/${n.id}">
+            <div class="card-top">${catIcon(n.category)}
+              <div class="meta">
+                <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
+                ${n.is_important ? '<span class="badge important">Important</span>' : ''}
+                ${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}
+                ${me ? (n.is_read === false ? '<span class="badge new">Unread</span>' : '') : (isNew(n) ? '<span class="badge new">New</span>' : '')}
+              </div></div>
+            <h3>${esc(n.title)}</h3>
+            <p>${esc(n.body)}</p>
+            <div class="card-foot"><span>${noticeDate(n)} &middot; ${esc(targetLabel(n))}${n.attachment ? ' &middot; &#128206; Attachment' : ''}</span><span class="more">Read notice</span></div>
+          </a>`).join('');
+        pager.innerHTML = data.pages > 1 ? `
+          <button class="btn ghost sm" id="prev" type="button" ${data.page <= 1 ? 'disabled' : ''}>&larr; Previous</button>
+          <span class="muted">Page ${data.page} of ${data.pages}</span>
+          <button class="btn ghost sm" id="next" type="button" ${data.page >= data.pages ? 'disabled' : ''}>Next &rarr;</button>` : '';
+        $('#prev')?.addEventListener('click', () => { state.page--; load(); goTo('#notices'); });
+        $('#next')?.addEventListener('click', () => { state.page++; load(); goTo('#notices'); });
+      } catch (e) {
+        list.innerHTML = `<div class="empty error">${esc(e.message)} <button class="btn ghost sm" id="retry" type="button">Retry</button></div>`;
+        $('#retry').addEventListener('click', load);
+      }
+    }
+    async function loadArchive() {
+      try { const months = await api('/api/archive');
+        $('#month').innerHTML = '<option value="">All dates (archive)</option>' + months.map(m => `<option value="${m.month}">${monthLabel(m.month)} (${m.count})</option>`).join('');
+      } catch { /* the list shows errors */ }
+    }
+
+    // ---------- hero numbers, ticker, category tiles, steps ----------
+    async function fillHero() {
+      if (me) $('#lead').textContent = `Welcome back, ${me.name.split(' ')[0]}. Showing notices for ${me.department}, semester ${me.semester}.`;
+      try {
+        const [all, imp] = await Promise.all([api('/api/notices?limit=1'), api('/api/notices?limit=1&important=1')]);
+        const chip = (n, l) => `<span class="chip"><strong data-n="${n}">0</strong> ${l}</span>`;
+        const box = $('#chips');
+        box.innerHTML = chip(all.total, all.total === 1 ? 'live notice' : 'live notices') + chip(imp.total, 'important') + (me ? chip(me.unread, 'unread for you') : '');
+        box.querySelectorAll('strong[data-n]').forEach(el => countUp(el, Number(el.dataset.n)));
+      } catch { /* optional */ }
+    }
+    async function fillTicker() {
+      try {
+        const d = await api('/api/notices?important=1&limit=8'); if (!d.items.length) return;
+        const items = d.items.map(n => `<a href="#/notice/${n.id}">${esc(n.title)}</a>`).join('');
+        $('#tickerMove').innerHTML = items + items; $('#tickerWrap').hidden = false;
+      } catch { /* optional */ }
+    }
+    const CATS = [['exam', 'Exams', 'Schedules, results and rules'], ['event', 'Events', 'Fests, talks and activities'], ['general', 'General', 'Everything else you should know']];
+    $('#cats').innerHTML = CATS.map(([id, label, sub]) => `
+      <button type="button" class="cat-tile glass" data-cat="${id}" aria-label="Show ${label} notices">${catIcon(id)}
+        <span class="cat-text"><strong>${label}</strong><span>${sub}</span></span><span class="cat-count" id="count-${id}">&nbsp;</span></button>`).join('');
+    $('#cats').addEventListener('click', e => { const t = e.target.closest('.cat-tile'); if (t) { setCategory(t.dataset.cat); goTo('#notices'); } });
+    async function fillCounts() { for (const [id] of CATS) { try { countUp($('#count-' + id), (await api(`/api/notices?category=${id}&limit=1`)).total); } catch { /* optional */ } } }
+    const tile = (paths, cat) => `<span class="card-icon" data-cat="${cat}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg></span>`;
+    $('#steps').innerHTML = [
+      ['1', tile('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', 'exam'), 'Staff publish', 'Teachers and the office write a notice once, choose who it is for and mark it important if it is urgent.'],
+      ['2', tile('<path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 01-3.4 0"/>', 'event'), 'Students get notified', 'Notices appear here at once, and browser alerts, the RSS feed and WhatsApp sharing carry them further.'],
+      ['3', tile('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 'general'), 'Find anything later', 'Search by keyword, filter by category, department or semester, and browse the archive by month.'],
+    ].map(([n, icon, t, p]) => `<div class="step glass">${`<span class="step-no">${n}</span>`}${icon}<h3>${t}</h3><p>${p}</p></div>`).join('');
+    watchReveals();
+
+    // ---------- notice details (opens from the address: #/notice/12, so every notice has a shareable link) ----------
+    const modal = $('#noticeModal'), sheet = $('#sheet');
+    const focusables = root => [...root.querySelectorAll('a[href], button:not(:disabled), input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(e => e.offsetParent !== null);
+    function openModal(el) { lastFocus = document.activeElement; el.hidden = false; document.body.classList.add('modal-open'); }
+    function closeModal(el) { el.hidden = true; if ($('#noticeModal').hidden && $('#acctModal').hidden) document.body.classList.remove('modal-open'); lastFocus?.focus?.(); }
+    async function showNotice(id) {
+      sheet.style.setProperty('--cat', 'var(--line)');
+      sheet.innerHTML = '<button class="close" type="button" aria-label="Close">&times;</button><div class="skel" style="height:260px"></div>';
+      if (modal.hidden) openModal(modal);
+      sheet.querySelector('.close').addEventListener('click', closeNotice);
+      try {
+        const n = await api('/api/notices/' + id);
+        markSeen(n.id);
+        sheet.dataset.cat = n.category;
+        sheet.innerHTML = `
+          <button class="close" type="button" aria-label="Close">&times;</button>
+          <div class="d-head" data-cat="${esc(n.category)}">${catIcon(n.category).replace('card-icon', 'card-icon big')}
+            <div class="d-title">
+              <div class="meta"><span class="badge ${esc(n.category)}">${esc(n.category)}</span>${n.is_important ? '<span class="badge important">Important</span>' : ''}${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}<span class="muted">${noticeDate(n)}</span></div>
+              <h2 id="dTitle">${esc(n.title)}</h2>
+              <p class="muted" style="margin:0">For: ${esc(targetLabel(n))}${n.expires_at ? ` &middot; Valid until ${fmtDay(n.expires_at)}` : ''}</p>
+            </div></div>
+          <div class="d-body">${esc(n.body)}</div>
+          ${n.link ? `<p><a href="${esc(n.link)}" target="_blank" rel="noopener">Open related link &rarr;</a></p>` : ''}
+          ${n.attachment ? `<div class="attach"><strong>Attachment</strong>
+            ${isImageFile(n.attachment) ? `<a href="/uploads/${esc(n.attachment)}" target="_blank" rel="noopener"><img src="/uploads/${esc(n.attachment)}" alt="${esc(n.attachment_name || 'Attachment')}"></a>` : ''}
+            <a href="/uploads/${esc(n.attachment)}" target="_blank" rel="noopener" download="${esc(n.attachment_name || n.attachment)}">Download ${esc(n.attachment_name || n.attachment)}</a></div>` : ''}
+          <div class="actions">
+            <button class="btn sm" id="dCopy" type="button">Copy link</button>
+            <button class="btn ghost sm" id="dPrint" type="button">Print</button>
+            <button class="btn ghost sm" id="dWa" type="button">Share on WhatsApp</button>
+          </div>`;
+        document.title = n.title + ' - College Notice Board';
+        sheet.querySelector('.close').addEventListener('click', closeNotice);
+        const url = location.origin + location.pathname + '#/notice/' + n.id;
+        $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast('Copy failed - copy the address bar instead'); } });
+        $('#dPrint').addEventListener('click', () => window.print());
+        $('#dWa').addEventListener('click', () => {
+          const short = n.body.length > 200 ? n.body.slice(0, 200) + '...' : n.body;
+          window.open('https://wa.me/?text=' + encodeURIComponent(`${n.is_important ? '*IMPORTANT* ' : ''}*${n.title}*\n${short}\n${url}`), '_blank', 'noopener');
+        });
+        sheet.querySelector('.close').focus();
+        // a student's unread count and this card's "Unread" badge update at once
+        document.querySelector(`.card[data-id="${n.id}"] .badge.new`)?.remove();
+        if (me) refreshMe(false);
+      } catch (e) {
+        sheet.innerHTML = `<button class="close" type="button" aria-label="Close">&times;</button><h2 id="dTitle">Notice not found</h2><p class="muted">${esc(e.message)}</p><div class="actions"><button class="btn sm" id="dBack" type="button">Back to notices</button></div>`;
+        sheet.querySelector('.close').addEventListener('click', closeNotice); $('#dBack').addEventListener('click', closeNotice);
+      }
+    }
+    function hideNotice() { if (!modal.hidden) { closeModal(modal); document.title = 'College Notice Board - every exam date, event and announcement in 3D'; } }
+    function closeNotice() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); hideNotice(); }
+    function route() { const m = location.hash.match(/^#\/notice\/(\d+)$/); if (m) showNotice(Number(m[1])); else hideNotice(); }
+    window.addEventListener('hashchange', route);
+    modal.addEventListener('click', e => { if (e.target === modal) closeNotice(); });
+
+    // ---------- student account ----------
+    const acct = $('#acctModal'), acctSheet = $('#acctSheet');
+    function paintAccountButton() { $('#acctBtn').textContent = me ? `Hi, ${me.name.split(' ')[0]}${me.unread ? ' (' + me.unread + ')' : ''}` : 'Student login'; }
+    async function refreshMe(applyFilters) {
+      if (!studentToken()) { me = null; paintAccountButton(); return; }
+      try { me = await api('/api/student/me'); if (applyFilters) { state.department = me.department; state.semester = String(me.semester); $('#department').value = me.department; $('#semester').value = String(me.semester); $('#nDepartment').value = me.department; $('#nSemester').value = String(me.semester); } }
+      catch { clearStudent(); me = null; }
+      paintAccountButton();
+    }
+    function renderAccount(tab = 'login') {
+      acctSheet.style.setProperty('--cat', 'var(--primary)');
+      const head = '<button class="close" type="button" aria-label="Close">&times;</button><div class="auth-logo"><img src="/logo.png" alt="" width="140" height="96"></div>';
+      if (me) {
+        acctSheet.innerHTML = head + `<h2 id="aTitle" style="text-align:center">Hello, ${esc(me.name.split(' ')[0])}</h2>
+          <div class="profile"><strong>${esc(me.name)} (${esc(me.student_id)})</strong>
+            <span class="muted">${me.unread ? `You have ${me.unread} unread notice${me.unread === 1 ? '' : 's'} for ${esc(me.department)}, semester ${me.semester}.` : 'You are all caught up.'}</span></div>
+          <form class="form" id="profileForm"><div class="row">
+            <label>Department <select name="department" required>${deptOpts}</select></label>
+            <label>Semester <select name="semester" required>${semOpts}</select></label></div>
+            <p class="error" id="aErr" role="alert"></p>
+            <div class="actions" style="margin-top:0"><button class="btn sm" type="submit">Save</button><button class="btn ghost sm" id="aLogout" type="button">Log out</button></div></form>`;
+        const f = $('#profileForm'); f.elements.department.value = me.department; f.elements.semester.value = me.semester;
+        f.addEventListener('submit', async e => { e.preventDefault(); try { await api('/api/student/profile', { method: 'PUT', body: JSON.stringify(Object.fromEntries(new FormData(f))) }); await refreshMe(true); renderAccount(); toast('Saved'); fillHero(); load(); } catch (er) { $('#aErr').textContent = er.message; } });
+        $('#aLogout').addEventListener('click', async () => { try { await api('/api/student/logout', { method: 'POST' }); } catch {} clearStudent(); me = null; Object.assign(state, { department: '', semester: '' }); $('#department').value = ''; $('#semester').value = ''; paintAccountButton(); closeAcct(); toast('Logged out'); fillHero(); load(); });
+      } else {
+        acctSheet.innerHTML = head + `<h2 id="aTitle" style="text-align:center">Student account</h2>
+          <p class="muted" style="text-align:center;margin:8px 0 0">Reading notices never needs a login. An account gives you notices for your own department and semester, and unread tracking.</p>
+          <div class="tabs" style="justify-content:center"><button class="tab ${tab === 'login' ? 'active' : ''}" data-tab="login" type="button">Log in</button><button class="tab ${tab === 'register' ? 'active' : ''}" data-tab="register" type="button">Register</button></div>
+          <form class="form" id="loginForm" ${tab === 'login' ? '' : 'hidden'}>
+            <label>Student ID <input name="student_id" required autocomplete="username"></label>
+            <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+            <p class="error" id="aErr" role="alert"></p><button class="btn" type="submit">Log in</button></form>
+          <form class="form" id="regForm" ${tab === 'register' ? '' : 'hidden'}>
+            <label>College registration code <input name="code" required autocomplete="off" placeholder="Ask the college office"></label>
+            <label>Student ID / roll number <input name="student_id" required minlength="3" maxlength="30" autocomplete="username"></label>
+            <label>Full name <input name="name" required minlength="2" maxlength="80" autocomplete="name"></label>
+            <div class="row"><label>Department <select name="department" required><option value="">Choose...</option>${deptOpts}</select></label>
+              <label>Semester <select name="semester" required><option value="">Choose...</option>${semOpts}</select></label></div>
+            <label>Password (at least 6 characters) <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+            <p class="error" id="aErr2" role="alert"></p><button class="btn" type="submit">Create account</button></form>`;
+        acctSheet.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => renderAccount(b.dataset.tab)));
+        const submit = (form, path, errId) => form.addEventListener('submit', async e => {
+          e.preventDefault(); const btn = form.querySelector('button[type=submit]'); btn.disabled = true; $(errId).textContent = '';
+          try { const data = await api(path, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+            saveStudent(data.token, data.student); await refreshMe(true); closeAcct(); toast(`Welcome, ${data.student.name.split(' ')[0]}`); fillHero(); showWhatsNew(); load();
+          } catch (er) { $(errId).textContent = er.message; } finally { btn.disabled = false; } });
+        submit($('#loginForm'), '/api/student/login', '#aErr'); submit($('#regForm'), '/api/student/register', '#aErr2');
+      }
+      acctSheet.querySelector('.close').addEventListener('click', closeAcct);
+    }
+    function openAcct() { renderAccount(); openModal(acct); (acctSheet.querySelector('input, button.btn') || acctSheet.querySelector('.close')).focus(); }
+    function closeAcct() { closeModal(acct); }
+    acct.addEventListener('click', e => { if (e.target === acct) closeAcct(); });
+    $('#acctBtn').addEventListener('click', openAcct);
+
+    // keyboard: Escape closes, Tab stays inside an open window
+    document.addEventListener('keydown', e => {
+      const open = !acct.hidden ? acct : !modal.hidden ? modal : null;
+      if (!open) return;
+      if (e.key === 'Escape') { open === modal ? closeNotice() : closeAcct(); return; }
+      if (e.key === 'Tab') { const f = focusables(open.firstElementChild); if (!f.length) return; const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+    });
+
+    // ---------- "new since your last visit" / unread banner ----------
+    const sqlNow = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+    async function showWhatsNew() {
+      const b = $('#banner');
+      if (me) { const first = me.name.split(' ')[0];
+        $('#bannerText').textContent = me.unread ? `Hi ${first}, you have ${me.unread} unread notice${me.unread === 1 ? '' : 's'} for ${me.department}, semester ${me.semester}.` : `Hi ${first}, you are all caught up.`;
+        b.hidden = false; return; }
+      const last = localStorage.getItem('newLastVisit'); localStorage.setItem('newLastVisit', sqlNow());
+      if (!last) return;
+      try { const r = await api('/api/notices?limit=1&since=' + encodeURIComponent(last));
+        if (r.total > 0) { $('#bannerText').textContent = `${r.total} new notice${r.total === 1 ? '' : 's'} since your last visit.`; b.hidden = false; } } catch { /* optional */ }
+    }
+    $('#bannerClose').addEventListener('click', () => { $('#banner').hidden = true; });
+
+    // ---------- notifications panel ----------
+    const nOn = $('#nOn'), nOff = $('#nOff'), nStatus = $('#nStatus');
+    async function refreshNotify() {
+      const problem = pushProblem(), sub = await currentSubscription();
+      nOff.hidden = !sub; nOn.textContent = sub ? 'Update my choices' : 'Turn on notifications'; nOn.disabled = !!problem && !sub;
+      nStatus.textContent = sub ? 'Notifications are ON for this device.' : problem;
+    }
+    nOn.addEventListener('click', async () => {
+      nOn.disabled = true; nStatus.textContent = 'Working...';
+      try { await subscribe({ category: $('#nCategory').value, department: $('#nDepartment').value, semester: $('#nSemester').value }); nStatus.textContent = 'Done. You will be notified about matching notices.'; }
+      catch (e) { nStatus.textContent = e.message; }
+      nOn.disabled = false; refreshNotify();
+    });
+    nOff.addEventListener('click', async () => { await unsubscribe(); nStatus.textContent = 'Notifications are off.'; refreshNotify(); });
+    $('#heroNotify').addEventListener('click', () => { const b = $('#notifyBox'); b.open = true; goTo('#notices'); setTimeout(() => b.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); });
+
+    // ---------- start ----------
+    (async function start() {
+      await refreshMe(true);
+      refreshNotify(); showWhatsNew(); loadArchive(); load(); fillHero(); fillTicker(); fillCounts();
+      route();                                    // a shared link such as #/notice/5 opens straight away
+      document.documentElement.dataset.ready = '1';
+    })();
+  </script>
+
+  <!-- ====================================================================== the 3D scene ====================================================================== -->
+  <script type="module">
+    /* A fixed three.js scene behind the whole page: your latest notices as glass cards on a rising spiral around a glowing crystal core,
+       with orbit rings and stars. It follows the mouse, turns and rises as you scroll, slows when you hover a card, and a click opens that notice.
+       If the device has no WebGL the page simply keeps its gradient background. */
+    (async () => {
+      let THREE;
+      try { THREE = await import('/vendor/three/three.module.js'); } catch { document.documentElement.classList.add('no3d'); return; }
+      const canvas = document.getElementById('bg3d');
+      let renderer;
+      try {
+        const probe = document.createElement('canvas');
+        if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no webgl');
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+      } catch { document.documentElement.classList.add('no3d'); return; }
+
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const css = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
+      const COLORS = { exam: '#ef5a61', event: '#34a6e8', general: '#9d83f2' };
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setClearColor(0x000000, 0);
+
+      let items = [];
+      try { const r = await fetch('/api/notices?limit=9'); if (r.ok) items = (await r.json()).items || []; } catch { /* the core and stars still show */ }
+      try { await document.fonts.load('700 24px "Plus Jakarta Sans"'); } catch { /* system font is fine */ }
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+      const root = new THREE.Group(); scene.add(root);
+      scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(3, 4, 6); scene.add(sun);
+      const glow = new THREE.PointLight(0x7aa2ff, 26, 18); glow.position.set(0, 0, 2); root.add(glow);
+
+      const roundRect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      function cardTexture(n) {
+        const c = document.createElement('canvas'); c.width = 640; c.height = 420; const g = c.getContext('2d');
+        const accent = COLORS[n.category] || '#8aa0c8';
+        const bg = g.createLinearGradient(0, 0, 640, 420); bg.addColorStop(0, '#1b2d5c'); bg.addColorStop(1, '#0d1a3b');
+        roundRect(g, 0, 0, 640, 420, 40); g.fillStyle = bg; g.fill();
+        g.save(); roundRect(g, 0, 0, 640, 420, 40); g.clip();
+        const gl = g.createRadialGradient(560, 20, 10, 560, 20, 320); gl.addColorStop(0, 'rgba(255,255,255,.22)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(0, 0, 640, 420);
+        g.fillStyle = accent; g.fillRect(0, 0, 14, 420); g.restore();
+        roundRect(g, 1.5, 1.5, 637, 417, 39); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 3; g.stroke();
+        const font = (px, w = '') => `${w} ${px}px "Plus Jakarta Sans", system-ui, "Segoe UI", Arial, sans-serif`.trim();
+        const label = String(n.category || '').toUpperCase(); g.font = font(24, '700');
+        const cw = g.measureText(label).width + 40; roundRect(g, 44, 38, cw, 44, 22); g.fillStyle = accent; g.fill();
+        g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(label, 64, 61);
+        if (n.is_important) { g.fillStyle = '#ffd166'; g.fillText('\u2605 IMPORTANT', 44 + cw + 18, 61); }
+        const wrap = (text, max, lines) => { const out = []; let line = ''; for (const w of String(text).split(/\s+/)) { const t = line ? line + ' ' + w : w;
+            if (g.measureText(t).width > max && line) { out.push(line); line = w; if (out.length === lines) break; } else line = t; }
+          if (out.length < lines && line) out.push(line);
+          if (out.length === lines && out.join(' ').length < String(text).trim().length) out[lines - 1] = out[lines - 1].replace(/\s*\S{0,2}$/, '') + '...'; return out; };
+        g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = font(44, '800'); wrap(n.title, 550, 3).forEach((l, i) => g.fillText(l, 44, 148 + i * 54));
+        g.fillStyle = 'rgba(255,255,255,.7)'; g.font = font(26); wrap(n.body, 550, 2).forEach((l, i) => g.fillText(l, 44, 312 + i * 34));
+        g.fillStyle = accent; g.font = font(26, '700'); g.fillText('Read notice \u2192', 44, 402);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+      }
+
+      // spiral of notice cards
+      const cards = [], N = items.length, CW = 2.25, CH = CW * 420 / 640, R = 3.35, STEP = N > 1 ? Math.min(0.72, 5.4 / (N - 1)) : 0;
+      items.forEach((n, i) => {
+        const mat = new THREE.MeshBasicMaterial({ map: cardTexture(n), transparent: true, side: THREE.FrontSide });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), mat);
+        const a = i * (Math.PI * 2 * 0.62 / Math.max(N - 1, 1)) * (N > 1 ? 1.6 : 0) + 0.4;
+        const holder = new THREE.Group(); holder.userData = { id: n.id, angle: a, y: (i - (N - 1) / 2) * STEP, phase: i * 1.1, lift: 0 };
+        m.userData.holder = holder; holder.add(m); root.add(holder); cards.push(m);
+      });
+
+      // crystal core, rings, stars
+      const accent = () => new THREE.Color(css('--primary', '#7aa2ff'));
+      const tint = () => new THREE.Color(css('--p3d', '#cfe0ff'));
+      const gem = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), new THREE.MeshStandardMaterial({ color: accent(), roughness: .18, metalness: .55, emissive: accent(), emissiveIntensity: .65, flatShading: true }));
+      const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1), new THREE.MeshBasicMaterial({ color: tint(), wireframe: true, transparent: true, opacity: .34, depthWrite: false }));
+      const core = new THREE.Group(); core.add(gem, wire); root.add(core);
+      const rings = [[1.6, 1.15, .2, .5], [2.1, .45, .8, .3]].map(([r, rx, ry, op]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, .012, 10, 140), new THREE.MeshBasicMaterial({ color: tint(), transparent: true, opacity: op, depthWrite: false })); m.rotation.set(rx, ry, 0); core.add(m); return m; });
+      const SC = 320, pos = new Float32Array(SC * 3);
+      for (let i = 0; i < SC; i++) { pos[i * 3] = (Math.random() - .5) * 26; pos[i * 3 + 1] = (Math.random() - .5) * 16; pos[i * 3 + 2] = Math.random() * 14 - 9; }
+      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const stars = new THREE.Points(pg, new THREE.PointsMaterial({ color: tint(), size: .05, transparent: true, opacity: .7, depthWrite: false })); scene.add(stars);
+      const recolor = () => { const t = tint(), a = accent(); wire.material.color.copy(t); rings.forEach(r => r.material.color.copy(t)); stars.material.color.copy(t);
+        gem.material.color.copy(a); gem.material.emissive.copy(a); glow.color.copy(a); if (reduce) draw(); };
+      window.addEventListener('modechange', recolor);
+
+      // layout: on wide screens the scene sits to the right of the headline, on phones it sits low and smaller
+      const DIST = 12.5; let wide = true;
+      function resize() {
+        const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+        wide = w / h > 1.05; const vh = 2 * DIST * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), vw = vh * camera.aspect;
+        root.userData.base = wide ? new THREE.Vector3(vw * 0.24, 0, 0) : new THREE.Vector3(0, -vh * 0.34, 0);
+        root.userData.scale = wide ? Math.min(1, vh / 9.2) : Math.min(0.66, vw / 8.2);
+        if (reduce) draw();
+      }
+      // pointer, scroll, click
+      let tx = 0, ty = 0, cx = 0, cy = 0, hovered = null, p = 0, slow = 1, spin = 0;
+      const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+      const interactive = el => !!(el && el.closest && el.closest('a, button, input, select, textarea, label, summary, .glass, .sheet, .modal, #nav, footer'));
+      function pick(e) { ptr.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
+        const hit = ray.intersectObjects(cards, false)[0]; return hit ? hit.object : null; }
+      window.addEventListener('pointermove', e => { tx = (e.clientX / window.innerWidth - .5) * 2; ty = (e.clientY / window.innerHeight - .5) * 2;
+        hovered = interactive(e.target) ? null : pick(e); document.body.style.cursor = hovered ? 'pointer' : ''; }, { passive: true });
+      window.addEventListener('click', e => { if (interactive(e.target) || document.body.classList.contains('modal-open')) return; const c = pick(e); if (c) location.hash = '#/notice/' + c.userData.holder.userData.id; });
+      const onScroll = () => { p = window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight); if (reduce) draw(); };
+      window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', resize);
+
+      let running = false, raf = 0, last = 0, t = 0;
+      function draw() {
+        const base = root.userData.base || new THREE.Vector3(), s = root.userData.scale || 1;
+        root.position.set(base.x, base.y + p * 1.2, 0); root.scale.setScalar(s);
+        root.rotation.x = 0.1 - cy * 0.1 + p * 0.25; root.rotation.y = cx * 0.28 + p * 0.5;
+        camera.position.set(0, 0.2 - p * 0.6, DIST); camera.lookAt(0, 0, 0);
+        const spinNow = spin + p * 5.2;
+        cards.forEach(m => { const h = m.userData.holder, u = h.userData; u.lift += ((m === hovered ? 1 : 0) - u.lift) * 0.15;
+          const a = u.angle + spinNow; h.position.set(Math.cos(a) * R, u.y + Math.sin(t * 0.9 + u.phase) * 0.08, Math.sin(a) * R);
+          h.rotation.set(0, Math.PI / 2 - a, 0); h.scale.setScalar(1 + u.lift * 0.12); h.position.multiplyScalar(1 + u.lift * 0.06); });
+        renderer.render(scene, camera);
+      }
+      function tick(now) {
+        raf = 0; if (!running) return;
+        const dt = Math.min((now - last) / 1000, 0.1); last = now; t += dt;
+        cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06; slow += ((hovered ? 0.06 : 1) - slow) * 0.08; spin += dt * 0.22 * slow;
+        core.rotation.y += dt * 0.5; core.rotation.x += dt * 0.2; wire.rotation.y -= dt * 0.3; gem.scale.setScalar(1 + Math.sin(t * 1.6) * 0.05);
+        rings.forEach((r, k) => { r.rotation.z += dt * (k ? -0.45 : 0.38); }); stars.rotation.y = t * 0.015 + cx * 0.1;
+        draw(); raf = requestAnimationFrame(tick);
+      }
+      const update = () => { const go = !document.hidden && !reduce; if (go && !running) { running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(tick); } if (!go) running = false; };
+      document.addEventListener('visibilitychange', update);
+      resize(); onScroll(); update(); if (reduce) draw();
+      document.documentElement.classList.add('has3d'); document.documentElement.dataset.cards3d = String(cards.length);
+    })();
+  </script>
+</body>
+</html>

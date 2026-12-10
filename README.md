@@ -48,6 +48,7 @@ Roles are enforced on the server: visitors can only read, students can only read
 | File | Responsibility |
 |---|---|
 | `public/index.html` | Home page: hero with search and live numbers, important-notices ticker, category tiles with live counts, filter bar, notice grid, pagination, notifications panel, "how it works". |
+| `public/new.html` | The 3D student view at `/new.html`: one self-contained file with a fullscreen three.js scene (latest notices on a spiral around a crystal core), Day/Night mode, notice windows with shareable links (`#/notice/5`), student login and register windows, filters, archive and notifications. It uses the same server and API. Staff pages stay in the classic site. |
 | `public/notice.html`, `student.html`, `admin.html` | Notice details, student login and account page, staff login and dashboard. |
 | `public/common.js` | Shared code: API helper, header and footer, themes, scroll effects, 3D card tilt, category icons, logo helper. |
 | `public/push.js`, `sw.js` | Browser side of push notifications and the service worker that shows them. |

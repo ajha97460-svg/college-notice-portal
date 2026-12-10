@@ -258,3 +258,10 @@ test('there is one admin: the admin can only add staff accounts', async () => {
   assert.equal(list.find(u => u.username === 'explicitstaff').role, 'staff');
   assert.equal(list.filter(u => u.role === 'admin').length, 1, 'still exactly one admin');
 });
+
+test('the new 3D student page is served', async () => {
+  const res = await fetch(`${base}/new.html`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /html/);
+  assert.match(await res.text(), /College Notice Board/);
+});
