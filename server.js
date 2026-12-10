@@ -6,6 +6,18 @@ ensureAdmin();
 
 const app = express();
 app.use(express.json());
+
+// Request log: shows every API call the pages make (method, URL, status, time)
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api/')) return next();
+  const start = Date.now();
+  res.on('finish', () => {
+    const time = new Date().toLocaleTimeString();
+    console.log(`[${time}] ${req.method.padEnd(6)} ${req.originalUrl}  ->  ${res.statusCode}  (${Date.now() - start} ms)`);
+  });
+  next();
+});
+
 app.use(express.static('public'));
 
 const CATEGORIES = ['exam', 'event', 'general'];
