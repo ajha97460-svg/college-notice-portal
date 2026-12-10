@@ -68,6 +68,13 @@ addMissingColumns('admins', [
   ['role', "TEXT NOT NULL DEFAULT 'admin'"],    // 'admin' (full control) or 'staff' (own notices only)
 ]);
 
+// Indexes keep the list, archive and read-count queries fast as notices grow.
+db.exec(`
+CREATE INDEX IF NOT EXISTS idx_notices_created ON notices(created_at);
+CREATE INDEX IF NOT EXISTS idx_notices_category ON notices(category);
+CREATE INDEX IF NOT EXISTS idx_reads_notice ON notice_reads(notice_id);
+`);
+
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');

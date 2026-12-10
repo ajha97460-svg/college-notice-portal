@@ -1,4 +1,4 @@
-import { test, before, after } from 'node:test';
+﻿import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -39,6 +39,9 @@ test('security headers are sent on every response', async () => {
   }
 });
 
+test('very long passwords are refused before any expensive hashing', async () => {
+  assert.equal((await login('p'.repeat(201))).status, 400);
+});
 test('login lock lifts after the lock time, and counting starts again (one wrong try is not a new lock)', async () => {
   for (let i = 0; i < 5; i++) assert.equal((await login('wrong')).status, 401);
   assert.equal((await login('wrong')).status, 429, 'locked after 5 failures');
@@ -55,3 +58,4 @@ test('sessions expire', async () => {
   assert.equal((await call('/api/me', { admin: token })).status, 401);
   assert.equal((await call('/api/notices', { method: 'POST', body: { title: 't', body: 'b', category: 'general' }, admin: token })).status, 401);
 });
+

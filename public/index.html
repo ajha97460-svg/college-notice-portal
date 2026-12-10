@@ -56,7 +56,7 @@
     <div class="pager" id="pager"></div>
   </main>
   <script type="module">
-    import { esc, noticeDate, monthLabel, api, header, targetLabel, isNew, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { esc, noticeDate, monthLabel, api, header, targetLabel, isNew, isExpired, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
     import { pushProblem, currentSubscription, subscribe, unsubscribe } from '/push.js';
     document.getElementById('header').innerHTML = header();
 
@@ -138,6 +138,7 @@
             <div class="meta">
               <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
               ${n.is_important ? '<span class="badge important">Important</span>' : ''}
+              ${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}
               ${me ? (n.is_read === false ? '<span class="badge new">Unread</span>' : '') : (isNew(n) ? '<span class="badge new">New</span>' : '')}
               <span>${noticeDate(n)}</span>
               <span>&middot; ${esc(targetLabel(n))}</span>

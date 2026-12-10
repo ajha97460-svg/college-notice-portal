@@ -1,4 +1,4 @@
-import { test, before, after } from 'node:test';
+﻿import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -180,3 +180,46 @@ test('login is locked after too many failed attempts', async () => {
   for (let i = 0; i < 6; i++) last = await call('/api/login', { method: 'POST', body: { username: 'admin', password: 'wrong' } });
   assert.equal(last.status, 429);
 });
+
+test('only real calendar dates are accepted', async () => {
+  for (const bad of ['2026-13-45', '2026-02-30', '2026-00-10', '2026-1-1']) {
+    assert.equal((await call('/api/notices', { method: 'POST', body: make({ expires_at: bad }), auth: token })).status, 400, `expires_at ${bad}`);
+    assert.equal((await call('/api/notices', { method: 'POST', body: make({ notice_date: bad }), auth: token })).status, 400, `notice_date ${bad}`);
+  }
+  assert.equal((await call('/api/notices', { method: 'POST', body: make({ notice_date: '2028-02-29' }), auth: token })).status, 201, 'a real leap day is fine');
+});
+
+test('length limits stop huge notices', async () => {
+  assert.equal((await call('/api/notices', { method: 'POST', body: make({ body: 'x'.repeat(5001) }), auth: token })).status, 400);
+  assert.equal((await call('/api/notices', { method: 'POST', body: make({ link: 'https://a.test/' + 'x'.repeat(500) }), auth: token })).status, 400);
+});
+
+test('search treats % and _ as plain characters', async () => {
+  await call('/api/notices', { method: 'POST', body: make({ title: 'Fee is 100% paid', body: 'plain' }), auth: token });
+  await call('/api/notices', { method: 'POST', body: make({ title: 'Plain other notice', body: 'nothing special' }), auth: token });
+  const pct = await (await call('/api/notices?q=' + encodeURIComponent('100%'))).json();
+  assert.equal(pct.total, 1, 'searching "100%" must not match everything');
+  const lone = await (await call('/api/notices?q=' + encodeURIComponent('%'))).json();
+  assert.equal(lone.total, 1, 'a lone % only matches notices that contain a %');
+  const under = await (await call('/api/notices?q=' + encodeURIComponent('_'))).json();
+  assert.equal(under.total, 0, 'a lone _ is not a wildcard');
+});
+
+test('expired notices stay in the date archive, so the archive counts match the list', async () => {
+  await call('/api/notices', { method: 'POST', body: make({ title: 'Archived old news', notice_date: '2024-03-10', expires_at: '2024-03-20' }), auth: token });
+  const months = await (await call('/api/archive')).json();
+  const march = months.find(m => m.month === '2024-03');
+  assert.ok(march, 'the month is listed');
+  const inMonth = await (await call('/api/notices?month=2024-03&limit=100')).json();
+  assert.equal(inMonth.total, march.count, 'the number in the dropdown equals the notices shown');
+  assert.ok(inMonth.items.some(n => n.title === 'Archived old news'));
+  const main = await (await call('/api/notices?limit=100')).json();
+  assert.ok(!main.items.some(n => n.title === 'Archived old news'), 'but it stays out of the main list');
+});
+
+test('unknown API addresses answer with JSON, not an HTML page', async () => {
+  const res = await call('/api/does-not-exist');
+  assert.equal(res.status, 404);
+  assert.match(res.headers.get('content-type'), /json/);
+});
+

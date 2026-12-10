@@ -116,6 +116,14 @@ const removeFile = name => {
   if (name && ATTACHMENT_RE.test(name)) fs.rmSync(path.join(UPLOAD_DIR, name), { force: true });
 };
 
+// A real calendar date in YYYY-MM-DD form (rejects 2026-13-45 and 2026-02-30).
+function isRealDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+const MAX_PASSWORD = 200; // scrypt on a huge password would waste server time
+
 function validate(body) {
   const title = String(body.title || '').trim();
   const text = String(body.body || '').trim();
@@ -129,10 +137,12 @@ function validate(body) {
   if (!title) return { error: 'Title is required' };
   if (title.length > 150) return { error: 'Title is too long (max 150)' };
   if (!text) return { error: 'Details are required' };
+  if (text.length > 5000) return { error: 'Details are too long (max 5000 characters)' };
   if (!CATEGORIES.includes(category)) return { error: 'Invalid category' };
+  if (link.length > 500) return { error: 'Link is too long (max 500)' };
   if (link && !/^https?:\/\//i.test(link)) return { error: 'Link must start with http:// or https://' };
-  if (expires && !/^\d{4}-\d{2}-\d{2}$/.test(expires)) return { error: 'Expiry date must be YYYY-MM-DD' };
-  if (noticeDate && !/^\d{4}-\d{2}-\d{2}$/.test(noticeDate)) return { error: 'Notice date must be YYYY-MM-DD' };
+  if (expires && !isRealDate(expires)) return { error: 'Expiry date must be a real date (YYYY-MM-DD)' };
+  if (noticeDate && !isRealDate(noticeDate)) return { error: 'Notice date must be a real date (YYYY-MM-DD)' };
   if (department.length > 40) return { error: 'Department name is too long' };
   if (semesterRaw && !/^[1-8]$/.test(semesterRaw)) return { error: 'Semester must be 1 to 8' };
   if (attachment) {
@@ -160,6 +170,7 @@ app.post('/api/login', (req, res) => {
   const ip = req.ip;
   if (isLocked(ip)) return res.status(429).json({ error: 'Too many failed attempts. Try again in 10 minutes.' });
   const { username, password } = req.body || {};
+  if (String(password || '').length > MAX_PASSWORD) return res.status(400).json({ error: 'Password is too long' });
   const user = db.prepare('SELECT * FROM admins WHERE username = ?').get(String(username || ''));
   if (!user || !verifyPassword(String(password || ''), user.password_hash)) {
     recordFail(ip);
@@ -210,6 +221,7 @@ app.post('/api/student/register', (req, res) => {
   if (!department || department.length > 40) return res.status(400).json({ error: 'Choose your department' });
   if (!/^[1-8]$/.test(semester)) return res.status(400).json({ error: 'Semester must be 1 to 8' });
   if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  if (password.length > MAX_PASSWORD) return res.status(400).json({ error: 'Password is too long (max 200)' });
   if (db.prepare('SELECT id FROM students WHERE student_id = ? COLLATE NOCASE').get(studentId)) {
     return res.status(409).json({ error: 'That student ID is already registered. Log in instead.' });
   }
@@ -222,6 +234,7 @@ app.post('/api/student/register', (req, res) => {
 app.post('/api/student/login', (req, res) => {
   const ip = req.ip;
   if (isLocked(ip)) return res.status(429).json({ error: 'Too many failed attempts. Try again in 10 minutes.' });
+  if (String(req.body?.password || '').length > MAX_PASSWORD) return res.status(400).json({ error: 'Password is too long' });
   const student = db.prepare('SELECT * FROM students WHERE student_id = ? COLLATE NOCASE').get(String(req.body?.student_id || '').trim());
   if (!student || !verifyPassword(String(req.body?.password || ''), student.password_hash)) {
     recordFail(ip);
@@ -262,6 +275,7 @@ app.post('/api/staff', requireAdmin, (req, res) => {
   const role = String(req.body?.role || 'staff');
   if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username)) return res.status(400).json({ error: 'Username: 3-30 letters, numbers, . _ -' });
   if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  if (password.length > MAX_PASSWORD) return res.status(400).json({ error: 'Password is too long (max 200)' });
   if (!ROLES.includes(role)) return res.status(400).json({ error: 'Invalid role' });
   if (db.prepare('SELECT id FROM admins WHERE username = ?').get(username)) {
     return res.status(409).json({ error: 'That username already exists' });
@@ -396,13 +410,17 @@ app.get('/api/notices', (req, res) => {
   const where = [];
   const params = [];
 
-  // Expired notices are hidden from students; logged-in staff can ask to see them.
-  if (!(currentUser(req) && req.query.expired === '1')) {
+  // Expired notices are hidden from the main list. They stay reachable in the date archive
+  // (when a month is chosen), so nothing is lost, and logged-in staff can ask to see them all.
+  const browsingArchive = /^\d{4}-\d{2}$/.test(month || '');
+  if (!browsingArchive && !(currentUser(req) && req.query.expired === '1')) {
     where.push("(expires_at IS NULL OR expires_at >= date('now','localtime'))");
   }
   if (q) {
-    where.push('(title LIKE ? OR body LIKE ?)');
-    params.push(`%${q}%`, `%${q}%`);
+    // escape % and _ so a search for "100%" means exactly that
+    const like = '%' + String(q).slice(0, 100).replace(/[\\%_]/g, c => '\\' + c) + '%';
+    where.push("(title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\')");
+    params.push(like, like);
   }
   if (CATEGORIES.includes(category)) {
     where.push('category = ?');
@@ -510,6 +528,7 @@ app.delete('/api/notices/:id', requireAuth, (req, res) => {
 });
 
 // ---- errors (too-large upload, bad JSON, ...) ----
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'File too large (max 5 MB)' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid request data' });
