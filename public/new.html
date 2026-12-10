@@ -111,20 +111,27 @@ main, footer.site { position: relative; z-index: 2; }
 .chip { display: inline-flex; align-items: baseline; gap: 7px; padding: 8px 17px; border-radius: 999px; font-size: .9rem; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); }
 .chip strong { font-size: 1.3rem; font-weight: 800; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
-.hint { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); pointer-events: none; text-align: center; color: var(--muted); font-size: .85rem; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.hint .mouse { width: 24px; height: 38px; border: 2px solid var(--muted); border-radius: 14px; position: relative; }
-.hint .mouse::after { content: ""; position: absolute; left: 50%; top: 7px; width: 4px; height: 8px; margin-left: -2px; border-radius: 3px; background: var(--muted); animation: wheel 1.6s ease-in-out infinite; }
-@keyframes wheel { 0% { opacity: 1; transform: translateY(0); } 80%, 100% { opacity: 0; transform: translateY(12px); } }
 
+/* short laptop screens (for example 1366x768): a slightly tighter hero so the strip below keeps its gap */
+@media (max-height: 820px) and (min-width: 901px) {
+  .hero { padding-top: calc(var(--hdr) + 6px); padding-bottom: 130px; }
+  .hero h1 { margin: 12px 0 10px; font-size: clamp(2.3rem, 5.4vw, 3.9rem); }
+  .lead { margin-bottom: 16px; font-size: 1rem; }
+  .chips { margin-top: 14px; }
+  .hero-actions { margin-top: 14px; }
+}
 /* ---------- ticker ---------- */
-.ticker-wrap { max-width: 1200px; margin: -52px auto 0; padding: 0 24px; position: relative; z-index: 5; }
-.ticker { display: flex; align-items: center; overflow: hidden; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shadow-hover); backdrop-filter: blur(16px); }
-.ticker-label { flex: none; padding: 13px 22px; font-weight: 800; font-size: .85rem; letter-spacing: .07em; text-transform: uppercase; color: #fff; background: linear-gradient(135deg, var(--b-imp), #b9821c); }
-.ticker-track { flex: 1; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
-.ticker-move { display: inline-flex; white-space: nowrap; animation: marquee 40s linear infinite; }
+/* a slim strip, lifted off the bottom edge: [ tag | notice . notice . notice ... ] */
+.ticker-wrap { max-width: 1200px; margin: -96px auto 0; padding: 0 24px; position: relative; z-index: 5; }
+.ticker { display: flex; align-items: stretch; height: 42px; overflow: hidden; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); box-shadow: 0 14px 34px -16px rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ticker-label { flex: none; display: flex; align-items: center; gap: 9px; padding: 0 20px 0 18px; font-weight: 800; font-size: .7rem; line-height: 1; letter-spacing: .13em; text-transform: uppercase; color: #fff; background: linear-gradient(135deg, var(--b-imp), #b9821c); }
+.ticker-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: ping2 2s ease-out infinite; }
+@keyframes ping2 { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .7); } 70%, 100% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); } }
+.ticker-track { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+.ticker-move { display: inline-flex; align-items: center; white-space: nowrap; animation: marquee 60s linear infinite; }
 .ticker:hover .ticker-move { animation-play-state: paused; }
-.ticker-move a { padding: 0 26px; color: var(--text); text-decoration: none; font-weight: 650; font-size: .95rem; }
-.ticker-move a::before { content: "\2605"; margin-right: 10px; color: var(--accent); }
+.ticker-move a { display: inline-flex; align-items: center; padding: 0 24px; color: var(--text); text-decoration: none; font-weight: 600; font-size: .86rem; line-height: 1; }
+.ticker-move a::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 12px; border-radius: 50%; background: var(--accent); }
 .ticker-move a:hover { color: var(--primary); }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
@@ -271,8 +278,10 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
   .nav-links .opt { display: none; }
   .hero { padding: calc(var(--hdr) + 14px) 16px 110px; align-items: flex-start; }
   .sec { padding: 56px 16px 0; }
-  .ticker-wrap { padding: 0 14px; margin-top: -44px; }
-  .ticker-label { padding: 11px 13px; font-size: .72rem; }
+  .ticker-wrap { padding: 0 14px; margin-top: -78px; }
+  .ticker { height: 38px; }
+  .ticker-label { padding: 0 13px 0 12px; gap: 7px; font-size: .64rem; }
+  .ticker-move a { padding: 0 18px; font-size: .8rem; }
   .filterbar { position: static; padding: 12px; }
   .toolbar > * { flex: 1 1 100%; }
   .toolbar select, .toolbar .btn { flex: 1 1 45%; }
@@ -282,7 +291,6 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
   .card-icon.big { width: 56px; height: 56px; border-radius: 18px; } .card-icon.big svg { width: 30px; height: 30px; }
   .foot { grid-template-columns: 1fr; padding-top: 38px; }
   .search .btn { padding: 11px 16px; }
-  .hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -332,7 +340,6 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
           </div>
         </div>
       </div>
-      <div class="hint" aria-hidden="true"><span class="mouse"></span><span id="hintText">Hover the floating cards. Each one is a real notice. Click to open.</span></div>
     </section>
 
     <div class="ticker-wrap" id="tickerWrap" hidden>
