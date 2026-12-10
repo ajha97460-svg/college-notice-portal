@@ -20,6 +20,18 @@ CREATE TABLE IF NOT EXISTS admins (
 );
 `);
 
+// Migration: columns added after the first version (safe to run on old databases)
+const existing = db.prepare('PRAGMA table_info(notices)').all().map(c => c.name);
+const added = [
+  ['expires_at', 'TEXT'],                       // YYYY-MM-DD, notice hidden after this day
+  ['department', 'TEXT'],                       // null = all departments
+  ['semester', 'INTEGER'],                      // null = all semesters
+  ['views', 'INTEGER NOT NULL DEFAULT 0'],      // times the details page was opened
+];
+for (const [name, ddl] of added) {
+  if (!existing.includes(name)) db.exec(`ALTER TABLE notices ADD COLUMN ${name} ${ddl}`);
+}
+
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
