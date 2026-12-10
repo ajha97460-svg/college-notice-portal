@@ -56,14 +56,17 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 - Demo script and judge Q&A: [docs/slides/DEMO_AND_QA.md](docs/slides/DEMO_AND_QA.md)
 
 ## Team and ownership
-| Member | Part owned |
+| Member | Role and part owned |
 |---|---|
+| Ankit Kumar Jha (captain) | Led the project: chose the approach and features, gave all instructions to the AI assistant, decided what to keep, ran and tested the application. Owns the GitHub repository and the git history (all commits are made under his account). |
+| TBD | TBD |
+| TBD | TBD |
 | TBD | TBD |
 
 ## AI disclosure
 **AI tool used:** Claude (Anthropic), through the YourQuantix assistant.
 
-**How it was used:** the team chose the topic, decided the features and gave the instructions. Claude wrote most of the code, tests and documents in this repository from those instructions, and also did web research. This repository was **not** written by hand line by line. The team ran the application and is responsible for understanding and explaining every part.
+**How it was used:** the team, led by captain Ankit Kumar Jha, chose the topic, decided the features, gave the instructions and made the decisions. Claude wrote most of the code, tests and documents in this repository from those instructions, suggested improvements and features, and did web research. The captain reviewed the results, ran the application and managed the git repository and its commits. This repository was **not** written by hand line by line. The team is responsible for understanding and explaining every part.
 
 | Task | What AI did | Files / modules |
 |---|---|---|
