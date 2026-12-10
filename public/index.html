@@ -70,7 +70,7 @@
     <div class="pager" id="pager"></div>
   </main>
   <script type="module">
-    import { esc, noticeDate, monthLabel, api, header, logoSvg, targetLabel, isNew, isExpired, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { esc, noticeDate, monthLabel, api, header, logoSvg, catIcon, targetLabel, isNew, isExpired, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
     import { pushProblem, currentSubscription, subscribe, unsubscribe } from '/push.js';
     document.getElementById('header').innerHTML = header();
 
@@ -137,7 +137,7 @@
       await unsubscribe(); nStatus.textContent = 'Notifications are off.'; refreshNotify();
     });
     async function load() {
-      list.innerHTML = '<div class="empty">Loading notices...</div>';
+      list.innerHTML = '<div class="skeleton-card" aria-label="Loading notices"></div>'.repeat(3);
       const params = new URLSearchParams({ limit: 8 });
       for (const [k, v] of Object.entries(state)) if (v) params.set(k, v);
       try {
@@ -147,8 +147,10 @@
           list.innerHTML = '<div class="empty">No notices found. Try clearing the filters.</div>';
           pager.innerHTML = ''; return;
         }
-        list.innerHTML = data.items.map(n => `
-          <a class="card ${n.is_important ? 'important' : ''}" data-cat="${esc(n.category)}" href="/notice.html?id=${n.id}">
+        list.innerHTML = data.items.map((n, i) => `
+          <a class="card ${n.is_important ? 'important' : ''}" data-cat="${esc(n.category)}" style="--i:${i}" href="/notice.html?id=${n.id}">
+            ${catIcon(n.category)}
+            <div class="card-main">
             <div class="meta">
               <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
               ${n.is_important ? '<span class="badge important">Important</span>' : ''}
@@ -160,6 +162,7 @@
             </div>
             <h3>${esc(n.title)}</h3>
             <p>${esc(n.body.length > 140 ? n.body.slice(0, 140) + '...' : n.body)}</p>
+            </div>
           </a>`).join('');
         pager.innerHTML = data.pages > 1 ? `
           <button class="secondary" id="prev" ${data.page <= 1 ? 'disabled' : ''}>&larr; Previous</button>

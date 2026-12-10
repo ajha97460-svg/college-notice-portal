@@ -216,3 +216,100 @@ footer.site a { color: var(--primary); }
 @media (max-width: 860px) { .hero-3d { flex-basis: 300px; height: 240px; } }
 @media (max-width: 600px) { .hero-3d { flex: none; width: 100%; height: 230px; margin: 0; } .hero-text { width: 100%; } }
 @media print { .hero-3d { display: none !important; } }
+/* ================= Design system v2: depth, glass, 3D controls, motion ================= */
+:root { --gloss: linear-gradient(180deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, 0) 55%); }
+body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { letter-spacing: -.012em; line-height: 1.25; }
+h2 { font-size: 1.6rem; }
+
+/* soft colour glow drifting behind the page (uses the theme colours) */
+body::before { content: ""; position: fixed; inset: -10% -10% auto -10%; height: 80vh; z-index: -1; pointer-events: none; filter: blur(36px);
+  background: radial-gradient(38% 48% at 14% 22%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 72%),
+              radial-gradient(34% 44% at 86% 12%, color-mix(in srgb, var(--general) 20%, transparent), transparent 72%),
+              radial-gradient(30% 40% at 62% 70%, color-mix(in srgb, var(--event) 16%, transparent), transparent 72%);
+  animation: drift 26s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate3d(2.5%, 4%, 0) scale(1.07); } }
+
+/* glass header */
+header { background: color-mix(in srgb, var(--header-bg) 90%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, .18); }
+
+/* pressable 3D buttons: glossy top, solid lower edge, sink when pressed */
+button:not(.secondary):not(.ghost):not(.tab) {
+  background-image: var(--gloss);
+  box-shadow: 0 3px 0 var(--edge, color-mix(in srgb, var(--primary) 58%, #000)), 0 10px 16px -6px color-mix(in srgb, var(--primary) 45%, transparent);
+  transform: translateY(-1px);
+}
+button.danger { --edge: color-mix(in srgb, var(--exam) 58%, #000); }
+button.secondary { box-shadow: 0 2px 0 var(--line), 0 6px 12px -6px rgba(20, 30, 50, .25); }
+.hero-actions button { --edge: rgba(0, 0, 0, .28); }
+.hero-actions button.ghost { box-shadow: none; transform: none; }
+button:hover:not(:disabled) { transform: translateY(-2px); }
+button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge, color-mix(in srgb, var(--primary) 58%, #000)); }
+button:disabled { box-shadow: none; transform: none; }
+.tab { box-shadow: none; transform: none; }
+
+/* category icon tiles (3D look) */
+.card, .detail { --cat: var(--line); }
+[data-cat="exam"] { --cat: var(--exam); } [data-cat="event"] { --cat: var(--event); } [data-cat="general"] { --cat: var(--general); }
+.card-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; color: #fff;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--cat) 78%, #fff), var(--cat));
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--cat) 62%, #000), 0 10px 18px -6px color-mix(in srgb, var(--cat) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.card-icon svg { width: 24px; height: 24px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
+.card-icon.big { width: 68px; height: 68px; border-radius: 20px; box-shadow: 0 6px 0 color-mix(in srgb, var(--cat) 62%, #000), 0 14px 24px -8px color-mix(in srgb, var(--cat) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.card-icon.big svg { width: 34px; height: 34px; }
+.card { display: flex; align-items: flex-start; gap: 16px; padding: 18px 20px; }
+.card-main { min-width: 0; flex: 1; }
+.card:hover .card-icon { transform: translateY(-2px) rotate(-3deg); }
+.card-icon { transition: transform .2s ease; }
+.detail-head { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 4px; }
+.detail-title { min-width: 0; flex: 1; }
+.detail-title h1 { margin: 6px 0 6px; }
+
+/* cards and panels rise into view with a slight 3D turn */
+@keyframes rise { from { opacity: 0; transform: perspective(900px) translateY(24px) rotateX(10deg); } }
+.card { animation: rise .55s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+.stat { animation: rise .55s cubic-bezier(.2, .8, .2, 1) backwards; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .12s ease-out; }
+.stat:nth-child(2) { animation-delay: .05s; } .stat:nth-child(3) { animation-delay: .1s; } .stat:nth-child(4) { animation-delay: .15s; }
+.stat:nth-child(5) { animation-delay: .2s; } .stat:nth-child(6) { animation-delay: .25s; } .stat:nth-child(7) { animation-delay: .3s; } .stat:nth-child(8) { animation-delay: .35s; }
+.hero { animation: rise .7s cubic-bezier(.2, .8, .2, 1) backwards; }
+.detail, form.panel { animation: rise .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+
+/* glossy sheen that sweeps across the hero banner */
+.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .16) 50%, transparent 65%); animation: sheen 7s ease-in-out 1.2s infinite; }
+@keyframes sheen { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+.chip { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+/* loading placeholders instead of plain text */
+.skeleton-card { height: 98px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--line); border-left: 6px solid var(--line);
+  background: linear-gradient(100deg, var(--card) 30%, var(--soft) 50%, var(--card) 70%); background-size: 220% 100%; animation: shimmer 1.3s linear infinite; }
+@keyframes shimmer { to { background-position: -220% 0; } }
+
+/* login pages: centred glass-style card with a floating logo */
+#guestView, #loginView { max-width: 500px; margin: 26px auto 0; }
+#guestView h2, #loginView h2, #guestView > p { text-align: center; }
+.auth-logo { display: flex; justify-content: center; margin-bottom: 6px; color: var(--primary); }
+.auth-logo svg { animation: float 4.5s ease-in-out infinite; filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--primary) 35%, transparent)); }
+@keyframes float { 50% { transform: translateY(-7px) rotate(-2deg); } }
+#guestView form.panel, #loginView form.panel { box-shadow: var(--shadow-hover); }
+#guestView .tabs { justify-content: center; }
+
+/* inputs and panels: a little more depth */
+input, select, textarea { transition: border-color .15s, box-shadow .15s; }
+form.panel, .stat, .admin-item, details.notify { border-radius: 14px; }
+.stat-num { font-size: 1.85rem; }
+footer.site { border-top: 1px solid var(--line); margin-top: 28px; }
+.pager button { min-width: 110px; }
+
+@media (max-width: 600px) {
+  .card { padding: 14px 14px; gap: 12px; }
+  .card-icon { width: 40px; height: 40px; border-radius: 12px; }
+  .card-icon.big { width: 54px; height: 54px; }
+  .detail-head { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before, .hero::after, .auth-logo svg { animation: none !important; }
+  .card, .stat, .hero, .detail, form.panel { animation: none !important; }
+}
+@media print { body::before, .hero::after { display: none !important; } }

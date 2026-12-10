@@ -128,14 +128,14 @@ document.addEventListener('change', e => {
 // ---- 3D tilt: cards lean slightly toward the mouse (only with a mouse, and not when motion is reduced) ----
 if (window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
   document.addEventListener('pointermove', e => {
-    const card = e.target.closest && e.target.closest('.card');
+    const card = e.target.closest && e.target.closest('.card, .stat');
     if (!card) return;
     const r = card.getBoundingClientRect();
     card.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 7).toFixed(2) + 'deg');
     card.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - 0.5) * 7).toFixed(2) + 'deg');
   });
   document.addEventListener('pointerout', e => {
-    const card = e.target.closest && e.target.closest('.card');
+    const card = e.target.closest && e.target.closest('.card, .stat');
     if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
   });
 }
@@ -152,6 +152,16 @@ export function logoSvg(size = 32) {
     <circle cx="48" cy="15" r="8" fill="#ffd166"/>
     <circle cx="48" cy="15" r="3" fill="#b7791f"/>
   </svg>`;
+}
+
+// ---- category icons (drawn here, no icon files): exam = document, event = calendar, general = megaphone ----
+const ICON_PATHS = {
+  exam: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 14l2 2 4-4"/>',
+  event: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 14h2M13 14h2M9 17h2"/>',
+  general: '<path d="M4 10v4l11 4V6z"/><path d="M18 9a4 4 0 010 6"/><path d="M7 15l1.2 4.2"/>',
+};
+export function catIcon(cat) {
+  return `<span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[cat] || ICON_PATHS.general}</svg></span>`;
 }
 
 // ---- footer on every page ----

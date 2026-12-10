@@ -12,6 +12,7 @@
   <div id="header"></div>
   <main>
     <section id="loginView" hidden>
+      <div class="auth-logo" id="authLogo"></div>
       <h2>Staff login</h2>
       <form class="panel" id="loginForm">
         <label>Username <input name="username" required autocomplete="username"></label>
@@ -120,7 +121,8 @@
     </section>
   </main>
   <script type="module">
-    import { esc, fmtDay, noticeDate, api, header, targetLabel, isExpired, uploadFile, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { esc, fmtDay, noticeDate, api, header, logoSvg, targetLabel, isExpired, uploadFile, DEPARTMENTS, SEMESTERS } from '/common.js';
+    document.getElementById('authLogo').innerHTML = logoSvg(68);
     document.getElementById('header').innerHTML = header('admin');
 
     const loginView = document.getElementById('loginView');

@@ -12,6 +12,7 @@
   <div id="header"></div>
   <main>
     <section id="guestView" hidden>
+      <div class="auth-logo" id="authLogo"></div>
       <h2>Student account</h2>
       <p class="muted">Reading notices never needs a login. An account is for college members and gives you notices for your own department and semester, plus unread tracking on every device.</p>
       <div class="tabs">
@@ -62,7 +63,8 @@
     </section>
   </main>
   <script type="module">
-    import { esc, api, header, saveStudent, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { esc, api, header, logoSvg, saveStudent, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
+    document.getElementById('authLogo').innerHTML = logoSvg(68);
     document.getElementById('header').innerHTML = header();
 
     const guest = document.getElementById('guestView'), member = document.getElementById('memberView');

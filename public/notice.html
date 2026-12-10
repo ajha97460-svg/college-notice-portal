@@ -15,7 +15,7 @@
     <div id="detail"><div class="empty">Loading...</div></div>
   </main>
   <script type="module">
-    import { esc, noticeDate, fmtDay, api, header, targetLabel, isExpired, markSeen, isImageFile } from '/common.js';
+    import { esc, noticeDate, fmtDay, api, header, catIcon, targetLabel, isExpired, markSeen, isImageFile } from '/common.js';
     document.getElementById('header').innerHTML = header();
     const box = document.getElementById('detail');
     const id = new URLSearchParams(location.search).get('id');
@@ -25,6 +25,9 @@
       document.title = n.title;
       box.innerHTML = `
         <div class="detail ${n.is_important ? 'important' : ''}" data-cat="${esc(n.category)}">
+          <div class="detail-head">
+          ${catIcon(n.category).replace('card-icon', 'card-icon big')}
+          <div class="detail-title">
           <div class="meta">
             <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
             ${n.is_important ? '<span class="badge important">Important</span>' : ''}
@@ -33,6 +36,8 @@
           </div>
           <h1>${esc(n.title)}</h1>
           <p class="muted">For: ${esc(targetLabel(n))}${n.expires_at ? ` &middot; Valid until ${fmtDay(n.expires_at)}` : ''}</p>
+          </div>
+          </div>
           <div class="body">${esc(n.body)}</div>
           ${n.link ? `<p><a href="${esc(n.link)}" target="_blank" rel="noopener">Open related link</a></p>` : ''}
           ${n.attachment ? `
