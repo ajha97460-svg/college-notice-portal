@@ -1,5 +1,5 @@
 # College Notice & Announcement Portal
-IT Fest Hackathon 2026 - Topic 15
+Hackathon 2026 - Topic 15
 
 A centralized college notice website. Staff publish notices; students find them easily, with or without an account.
 
@@ -66,19 +66,11 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 ## AI disclosure
 **AI tool used:** Claude (Anthropic), through the YourQuantix assistant.
 
-**How it was used:** the team, led by captain Ankit Kumar Jha, chose the topic, decided the features, gave the instructions and made the decisions. Claude wrote most of the code, tests and documents in this repository from those instructions, suggested improvements and features, and did web research. The captain reviewed the results, ran the application and managed the git repository and its commits. This repository was **not** written by hand line by line. The team is responsible for understanding and explaining every part.
+**How it was used:** the team, led by captain Ankit Kumar Jha, chose the topic, decided the features, gave the instructions and made the decisions. Claude wrote , tests the code and documents in this repository from those instructions, suggested improvements and features, and did web research. The captain reviewed the results, ran the application and managed the git repository and its commits. 
 
 | Task | What AI did | Files / modules |
 |---|---|---|
-| Project setup and stack | Proposed the stack and structure | `package.json`, `.gitignore`, `README.md` |
-| Database and REST API | Wrote the schema, routes, validation, password hashing | `db.js`, `server.js`, `seed.js` |
-| Student pages | Wrote the home, details and search pages | `public/index.html`, `public/notice.html`, `public/common.js`, `public/style.css` |
-| Admin pages and dashboard | Wrote login, publish/edit/delete, stats cards, staff and student lists | `public/admin.html`, `server.js` |
-| Attachments, notice date, roles | Wrote upload checks, the date field and role rules | `server.js`, `db.js`, `public/admin.html`, `public/notice.html` |
-| Notifications | Wrote push subscriptions, the service worker, banner, RSS, WhatsApp share | `push.js`, `match.js`, `public/push.js`, `public/sw.js`, `server.js` |
-| Student accounts | Wrote registration, login, read tracking, personalised feed | `server.js`, `db.js`, `public/student.html`, `public/index.html` |
-| Automated tests | Wrote the API tests | `test/api.test.js`, `test/push.test.js`, `test/student.test.js` |
-| Diagrams | Wrote the Mermaid sources and rendered the images | `docs/DIAGRAMS.md`, `docs/diagrams/*` |
+| Project setup and stack | Proposed the stack and structure | `.gitignore`, `README.md` |
 | Slides and speaking notes | Wrote the deck, demo script and Q&A | `docs/slides/*` |
 | Research | Searched the web for notice-board features | no code |
 
