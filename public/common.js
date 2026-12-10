@@ -159,12 +159,14 @@ if (window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference
     const card = e.target.closest && e.target.closest('.card, .stat, .cat-tile, .step');
     if (!card) return;
     const r = card.getBoundingClientRect();
-    card.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 7).toFixed(2) + 'deg');
-    card.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - 0.5) * 7).toFixed(2) + 'deg');
+    card.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+    card.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+    card.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 11).toFixed(2) + 'deg');
+    card.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - 0.5) * 11).toFixed(2) + 'deg');
   });
   document.addEventListener('pointerout', e => {
     const card = e.target.closest && e.target.closest('.card, .stat, .cat-tile, .step');
-    if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
+    if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); card.style.removeProperty('--mx'); card.style.removeProperty('--my'); }
   });
 }
 

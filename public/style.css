@@ -393,3 +393,18 @@ html[data-theme="midnight"] .error, html[data-theme="midnight"] .empty.error { c
 /* header logo (image): sits on the glass header with a soft shadow so it reads on any theme */
 .brand-logo { display: block; height: 64px; width: auto; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .35)); transition: transform .2s ease; }
 .brand:hover .brand-logo { transform: scale(1.04) rotate(-1deg); }
+
+/* ---------- 3D polish v3: light glare that follows the mouse, deeper shadows, floating layers ---------- */
+.card::after, .step::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 45%); mix-blend-mode: soft-light; }
+.card:hover::after, .step:hover::after { opacity: 1; }
+.card { transform-style: preserve-3d; }
+.card .card-icon { transform: translateZ(30px); }
+.card h3 { transform: translateZ(14px); }
+.card:hover { box-shadow: 0 30px 60px -20px color-mix(in srgb, var(--cat, #000) 45%, rgba(15, 31, 69, .5)), var(--shadow-hover); }
+.cat-tile:hover:not(:disabled) { box-shadow: 0 30px 56px -22px color-mix(in srgb, var(--cat) 55%, rgba(15, 31, 69, .5)); }
+.hero2 .hero-search { transform: translateZ(0); box-shadow: 0 30px 60px -18px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .45), 0 0 40px -6px rgba(120, 160, 255, .35); }
+.hero-3d { height: 440px; }
+@media (max-width: 960px) { .hero-3d { height: 330px; } }
+@media (max-width: 640px) { .hero-3d { height: 270px; } }
+@media (prefers-reduced-motion: reduce) { .card:hover::after { opacity: 0; } }

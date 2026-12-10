@@ -1,75 +1,98 @@
-// 3D notice board for the home page banner (three.js).
-// It shows the latest notices pinned on a cork board, reacts to the mouse, and opens a notice when clicked.
+// 3D hero scene (three.js): your latest notices as glass cards orbiting a glowing crystal core,
+// with orbit rings and drifting particles. The carousel turns by itself, follows the mouse, tilts as you scroll,
+// slows down when you hover a card, and a click on a card opens that notice.
 // startHero3D() returns false when the device cannot run WebGL, and the page keeps the flat logo instead.
 import * as THREE from '/vendor/three/three.module.js';
 
-const CATEGORY_COLORS = { exam: '#e5484d', event: '#2f81d8', general: '#8a63d2' };
-const NOTE_SLOTS = [[-1.2, 0.78], [1.2, 0.72], [-1.0, -0.74], [1.25, -0.8]]; // where up to 4 notes are pinned
-const NOTE_W = 1.75, NOTE_H = 1.23;
+const CATEGORY_COLORS = { exam: '#ef5a61', event: '#34a6e8', general: '#9d83f2' };
+const CARD_W = 1.75, CARD_H = 1.19, CARD_D = 0.08;
+const ORBIT_R = 2.5;     // radius of the carousel
+const MAX_CARDS = 5;
 
 const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const accentColor = () => new THREE.Color(cssVar('--primary', '#1d3f8f')).lerp(new THREE.Color('#9db8ff'), 0.45);
 
-// Draws a paper note (category band, title, start of the text) onto a canvas used as the note's front.
-function noteTexture(n) {
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+// A notice drawn as a dark glass card: category chip, title, the start of the text and "Read notice".
+function cardTexture(n) {
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 360;
+  c.width = 640; c.height = 440;
   const g = c.getContext('2d');
-  const accent = CATEGORY_COLORS[n.category] || '#667085';
-  g.fillStyle = n.is_important ? '#fff1b8' : '#fffdf5';
-  g.fillRect(0, 0, 512, 360);
-  g.fillStyle = accent;
-  g.fillRect(0, 0, 512, 58);
-  g.fillStyle = '#ffffff';
-  g.font = 'bold 27px system-ui, Segoe UI, Arial, sans-serif';
-  g.textBaseline = 'middle';
-  g.fillText(String(n.category || '').toUpperCase() + (n.is_important ? '   \u2605 IMPORTANT' : ''), 22, 30);
+  const accent = CATEGORY_COLORS[n.category] || '#8aa0c8';
+  const bg = g.createLinearGradient(0, 0, 640, 440);
+  bg.addColorStop(0, '#1b2d5c'); bg.addColorStop(1, '#0d1a3b');
+  roundRect(g, 0, 0, 640, 440, 40); g.fillStyle = bg; g.fill();
+  g.save(); roundRect(g, 0, 0, 640, 440, 40); g.clip();
+  const glow = g.createRadialGradient(560, 30, 10, 560, 30, 330);
+  glow.addColorStop(0, 'rgba(255,255,255,.20)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, 640, 440);
+  g.fillStyle = accent; g.fillRect(0, 0, 14, 440);
+  g.restore();
+  roundRect(g, 1.5, 1.5, 637, 437, 39); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3; g.stroke();
+
+  const font = (px, weight = '') => `${weight} ${px}px "Plus Jakarta Sans", system-ui, "Segoe UI", Arial, sans-serif`.trim();
+  const label = String(n.category || '').toUpperCase();
+  g.font = font(24, '700');
+  const chipW = g.measureText(label).width + 40;
+  roundRect(g, 44, 40, chipW, 44, 22); g.fillStyle = accent; g.fill();
+  g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.fillText(label, 64, 63);
+  if (n.is_important) {
+    g.fillStyle = '#ffd166'; g.font = font(24, '700');
+    g.fillText('\u2605 IMPORTANT', 44 + chipW + 18, 63);
+  }
 
   const wrap = (text, maxWidth, maxLines) => {
     const words = String(text).split(/\s+/);
-    const lines = [];
-    let line = '';
+    const lines = []; let line = '';
     for (const w of words) {
       const test = line ? line + ' ' + w : w;
-      if (g.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else line = test;
-      if (lines.length === maxLines) break;
+      if (g.measureText(test).width > maxWidth && line) { lines.push(line); line = w; if (lines.length === maxLines) break; } else line = test;
     }
     if (lines.length < maxLines && line) lines.push(line);
-    if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S{0,3}$/, '') + '...';
+    const used = lines.join(' ').length;
+    if (lines.length === maxLines && used < String(text).trim().length) lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S{0,2}$/, '') + '...';
     return lines;
   };
-
   g.textBaseline = 'alphabetic';
-  g.fillStyle = '#1d2433';
-  g.font = 'bold 36px system-ui, Segoe UI, Arial, sans-serif';
-  wrap(n.title, 466, 3).forEach((l, i) => g.fillText(l, 22, 112 + i * 44));
-  g.fillStyle = '#5b6578';
-  g.font = '23px system-ui, Segoe UI, Arial, sans-serif';
-  wrap(n.body, 466, 2).forEach((l, i) => g.fillText(l, 22, 270 + i * 30));
+  g.fillStyle = '#ffffff'; g.font = font(44, '800');
+  wrap(n.title, 550, 3).forEach((l, i) => g.fillText(l, 44, 150 + i * 54));
+  g.fillStyle = 'rgba(255,255,255,.68)'; g.font = font(26);
+  wrap(n.body, 550, 2).forEach((l, i) => g.fillText(l, 44, 318 + i * 34));
+  g.fillStyle = accent; g.font = font(26, '700');
+  g.fillText('Read notice \u2192', 44, 412);
+
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   return tex;
 }
 
-// Speckled cork surface drawn with random dots (no image file needed).
-function corkTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
+function slabGeometry(w, h, r, depth) {
+  const x = -w / 2, y = -h / 2;
+  const s = new THREE.Shape();
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.018, bevelSegments: 3, curveSegments: 8 });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+
+function haloTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#c99a62';
-  g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1400; i++) {
-    const shade = Math.random();
-    g.fillStyle = shade < 0.5 ? 'rgba(120, 76, 30, 0.35)' : 'rgba(240, 205, 150, 0.35)';
-    g.beginPath();
-    g.arc(Math.random() * 256, Math.random() * 256, Math.random() * 2.2 + 0.4, 0, Math.PI * 2);
-    g.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 2);
-  return tex;
+  const r = g.createRadialGradient(128, 128, 4, 128, 128, 128);
+  r.addColorStop(0, 'rgba(255,255,255,.6)'); r.addColorStop(0.4, 'rgba(255,255,255,.16)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 export function startHero3D(container, notices = []) {
@@ -87,145 +110,183 @@ export function startHero3D(container, notices = []) {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
   const root = new THREE.Group();
   scene.add(root);
 
-  // --- lights ---
+  // lights
   scene.add(new THREE.AmbientLight(0xffffff, 1.0));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(2.5, 3.5, 5);
   scene.add(sun);
-  const fill = new THREE.PointLight(new THREE.Color(cssVar('--primary', '#0e7a5f')), 18, 20);
-  fill.position.set(-4, -1, 3);
-  scene.add(fill);
+  const coreLight = new THREE.PointLight(accentColor(), 30, 14);
+  coreLight.position.set(0, 0, 1.2);
+  root.add(coreLight);
 
-  // --- the board: wooden frame + cork ---
-  const frame = new THREE.Mesh(
-    new THREE.BoxGeometry(5.0, 3.5, 0.22),
-    new THREE.MeshStandardMaterial({ color: '#6b4423', roughness: 0.65, metalness: 0.05 }));
-  root.add(frame);
-  const cork = new THREE.Mesh(
-    new THREE.BoxGeometry(4.7, 3.2, 0.12),
-    new THREE.MeshStandardMaterial({ map: corkTexture(), roughness: 1 }));
-  cork.position.z = 0.07;
-  root.add(cork);
+  // soft glow behind the core
+  const ringColor = new THREE.Color(cssVar('--header-text', '#ffffff'));
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.4), new THREE.MeshBasicMaterial({ map: haloTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.position.z = -1.2;
+  root.add(halo);
 
-  // --- notes pinned to the board ---
-  const notes = [];
-  notices.slice(0, NOTE_SLOTS.length).forEach((n, i) => {
-    const paper = new THREE.MeshStandardMaterial({ color: n.is_important ? '#fff1b8' : '#fffdf5', roughness: 0.9 });
-    const front = new THREE.MeshStandardMaterial({ map: noteTexture(n), roughness: 0.9 });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(NOTE_W, NOTE_H, 0.025), [paper, paper, paper, paper, front, paper]);
-    const [x, y] = NOTE_SLOTS[i];
-    const tilt = (Math.random() - 0.5) * 0.14;
-    mesh.position.set(x, y, 0.145);
-    mesh.rotation.z = tilt;
-    mesh.userData = { id: n.id, baseZ: 0.145, baseRotZ: tilt, phase: i * 1.3, scale: 1 };
-    const pin = new THREE.Mesh(
-      new THREE.SphereGeometry(0.075, 20, 20),
-      new THREE.MeshStandardMaterial({ color: CATEGORY_COLORS[n.category] || '#e5484d', roughness: 0.25, metalness: 0.3 }));
-    pin.position.set(NOTE_W / 2 - 0.17, NOTE_H / 2 - 0.12, 0.04); // top-right corner, clear of the category text
-    mesh.add(pin);
-    root.add(mesh);
-    notes.push(mesh);
+  // crystal core: glowing gem inside a turning wireframe, with two thin crossing rings
+  const core = new THREE.Group();
+  const gem = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0),
+    new THREE.MeshStandardMaterial({ color: accentColor(), roughness: 0.18, metalness: 0.55, emissive: accentColor(), emissiveIntensity: 0.6, flatShading: true }));
+  const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 1),
+    new THREE.MeshBasicMaterial({ color: ringColor, wireframe: true, transparent: true, opacity: 0.38, depthWrite: false }));
+  const coreRings = [0, 1].map(k => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.012, 10, 120), new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.5, depthWrite: false }));
+    m.rotation.set(k ? 1.1 : 0.3, k ? 0.2 : 1.2, 0);
+    return m;
+  });
+  core.add(gem, wire, ...coreRings);
+  root.add(core);
+
+  // the path the cards travel on
+  const orbit = new THREE.Mesh(new THREE.TorusGeometry(ORBIT_R, 0.01, 8, 200), new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.28, depthWrite: false }));
+  orbit.rotation.x = Math.PI / 2;
+  root.add(orbit);
+  const orbit2 = new THREE.Mesh(new THREE.TorusGeometry(ORBIT_R + 0.55, 0.008, 8, 200), new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.14, depthWrite: false }));
+  orbit2.rotation.x = Math.PI / 2;
+  root.add(orbit2);
+
+  // glass notice cards on the carousel
+  const cards = [];
+  const list = notices.slice(0, MAX_CARDS);
+  list.forEach((n, i) => {
+    const accent = CATEGORY_COLORS[n.category] || '#8aa0c8';
+    const group = new THREE.Group();
+    const slab = new THREE.Mesh(slabGeometry(CARD_W, CARD_H, 0.13, CARD_D),
+      new THREE.MeshStandardMaterial({ color: accent, roughness: 0.28, metalness: 0.55, emissive: accent, emissiveIntensity: 0.2, transparent: true }));
+    group.add(slab);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(CARD_W, CARD_H), new THREE.MeshBasicMaterial({ map: cardTexture(n), transparent: true }));
+    face.position.z = CARD_D / 2 + 0.02;
+    group.add(face);
+    group.userData = { id: n.id, angle0: (i / list.length) * Math.PI * 2, phase: i * 1.7, lift: 0, face, slab };
+    root.add(group);
+    cards.push(group);
   });
 
-  // --- floating shapes around the board for depth ---
-  const decorMaterial = new THREE.MeshStandardMaterial({ color: new THREE.Color(cssVar('--header-text', '#ffffff')), roughness: 0.35, transparent: true, opacity: 0.55, flatShading: true });
-  const decor = [];
-  [[-3.1, 1.6, 0.6, 0.2], [3.2, 1.2, 0.3, 0.16], [3.0, -1.7, 0.7, 0.22], [-2.9, -1.5, 0.4, 0.14], [0.4, 2.2, 0.8, 0.12], [-0.6, -2.2, 0.9, 0.17]]
-    .forEach(([x, y, z, r], k) => {
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), decorMaterial);
-      m.position.set(x, y, z);
-      m.userData = { baseY: y, phase: k * 1.1, spin: 0.004 + k * 0.0012 };
-      scene.add(m);
-      decor.push(m);
-    });
+  // drifting particles for depth
+  const COUNT = 280;
+  const pos = new Float32Array(COUNT * 3);
+  for (let i = 0; i < COUNT; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * 11;
+    pos[i * 3 + 1] = (Math.random() - 0.5) * 6.4;
+    pos[i * 3 + 2] = Math.random() * 6 - 3.5;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pMat = new THREE.PointsMaterial({ color: ringColor, size: 0.04, sizeAttenuation: true, transparent: true, opacity: 0.7, depthWrite: false });
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
   window.addEventListener('themechange', () => {
-    decorMaterial.color = new THREE.Color(cssVar('--header-text', '#ffffff'));
-    fill.color = new THREE.Color(cssVar('--primary', '#0e7a5f'));
+    const c = new THREE.Color(cssVar('--header-text', '#ffffff'));
+    [wire, orbit, orbit2, ...coreRings].forEach(m => m.material.color.copy(c)); pMat.color.copy(c);
+    const a = accentColor();
+    gem.material.color.copy(a); gem.material.emissive.copy(a); coreLight.color.copy(a);
     if (reduceMotion) renderOnce();
   });
 
-  root.rotation.x = -0.05;
-
-  // --- size ---
+  // size: pull the camera back until everything fits
   function resize() {
     const w = Math.max(container.clientWidth, 1), h = Math.max(container.clientHeight, 1);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // pull the camera back until the whole board fits, with room for the swing
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(3.25 / (t * camera.aspect), 2.35 / t) * 1.04;
+    const dist = Math.max(3.55 / (t * camera.aspect), 2.5 / t) * 1.0;
     camera.position.set(0, 0.1, dist);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
+    placeCards(0);
     if (reduceMotion) renderOnce();
   }
 
-  // --- mouse: parallax + hover + click ---
+  // card placement: each card sits on the circle, always turns its face to the viewer,
+  // is bigger and brighter at the front of the circle and smaller and dimmer at the back
+  let spin = 0;
+  function placeCards(t) {
+    cards.forEach(c => {
+      const u = c.userData;
+      const a = u.angle0 + spin;
+      const x = Math.cos(a) * ORBIT_R, z = Math.sin(a) * ORBIT_R;
+      const front = (Math.sin(a) + 1) / 2;                       // 1 = nearest the viewer, 0 = far side
+      c.position.set(x, Math.sin(t * 0.9 + u.phase) * 0.07, z);
+      c.quaternion.copy(camera.quaternion);
+      c.rotateY(-x * 0.06 - cx * 0.1);                          // a little turn so the cards feel solid, not flat
+      c.scale.setScalar((0.74 + front * 0.34) * (1 + u.lift * 0.1));
+      u.face.material.opacity = 0.5 + front * 0.5;
+      u.slab.material.opacity = 0.55 + front * 0.45;
+    });
+  }
+
+  // mouse, scroll and clicks
   const hero = container.closest('.hero2, .hero') || container;
-  let tx = 0, ty = 0, cx = 0, cy = 0, hovered = null;
+  let tx = 0, ty = 0, cx = 0, cy = 0, hovered = null, scroll = 0, slow = 1;
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  function setPointer(e) {
+  const cardOf = obj => { while (obj && !cards.includes(obj)) obj = obj.parent; return obj || null; };
+  function pick(e) {
     const r = renderer.domElement.getBoundingClientRect();
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(pointer, camera);
+    const hit = ray.intersectObjects(cards, true)[0];
+    return hit ? cardOf(hit.object) : null;
   }
   hero.addEventListener('pointermove', e => {
     const r = hero.getBoundingClientRect();
     tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
     ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
-    setPointer(e);
-    ray.setFromCamera(pointer, camera);
-    const hit = ray.intersectObjects(notes, false)[0];
-    hovered = hit ? hit.object : null;
+    hovered = pick(e);
     renderer.domElement.style.cursor = hovered ? 'pointer' : 'default';
   });
   hero.addEventListener('pointerleave', () => { tx = ty = 0; hovered = null; renderer.domElement.style.cursor = 'default'; });
   renderer.domElement.addEventListener('click', e => {
-    setPointer(e);
-    ray.setFromCamera(pointer, camera);
-    const hit = ray.intersectObjects(notes, false)[0];
-    if (hit) location.href = `/notice.html?id=${hit.object.userData.id}`;
+    const c = pick(e);
+    if (c) location.href = `/notice.html?id=${c.userData.id}`;
   });
+  const onScroll = () => { scroll = clamp(window.scrollY / Math.max(hero.offsetHeight * 0.85, 1), 0, 1); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 
-  // --- animation (paused when hidden or off screen) ---
-  const clock = new THREE.Clock();
-  let running = false, visible = true, raf = 0;
+  // animation: paused when hidden or off screen
+  let running = false, visible = true, raf = 0, last = 0, clockT = 0;
   function renderOnce() { renderer.render(scene, camera); }
-  function tick() {
+  function tick(now) {
     raf = 0;
     if (!running) return;
-    const t = clock.getElapsedTime();
-    cx += (tx - cx) * 0.06;
-    cy += (ty - cy) * 0.06;
-    root.rotation.y = cx * 0.5 + Math.sin(t * 0.5) * 0.13;
-    root.rotation.x = -0.05 - cy * 0.22 + Math.sin(t * 0.4) * 0.03;
-    notes.forEach(m => {
-      const u = m.userData;
-      m.position.z = u.baseZ + Math.sin(t * 1.2 + u.phase) * 0.012 + (m === hovered ? 0.12 : 0);
-      m.rotation.z = u.baseRotZ + Math.sin(t * 0.8 + u.phase) * 0.012;
-      u.scale += ((m === hovered ? 1.07 : 1) - u.scale) * 0.15;
-      m.scale.setScalar(u.scale);
-    });
-    decor.forEach(d => {
-      d.position.y = d.userData.baseY + Math.sin(t * 0.9 + d.userData.phase) * 0.14;
-      d.rotation.x += d.userData.spin;
-      d.rotation.y += d.userData.spin * 1.4;
-    });
+    const dt = Math.min((now - last) / 1000, 0.1); last = now; clockT += dt;
+    const t = clockT;
+    cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
+    slow += ((hovered ? 0.12 : 1) - slow) * 0.08;               // the carousel slows down while you look at a card
+    spin += dt * 0.32 * slow;
+    root.rotation.y = cx * 0.35 + scroll * 0.7;
+    root.rotation.x = 0.26 - cy * 0.14 + scroll * 0.12;
+    root.position.y = scroll * 0.6;
+    core.rotation.y += dt * 0.5; core.rotation.x += dt * 0.2;
+    wire.rotation.y -= dt * 0.35;
+    const pulse = 1 + Math.sin(t * 1.6) * 0.05;
+    gem.scale.setScalar(pulse);
+    halo.material.opacity = 0.8 + Math.sin(t * 1.2) * 0.12;
+    coreRings.forEach((r, k) => { r.rotation.z += dt * (k ? -0.5 : 0.4); });
+    orbit.rotation.z += dt * 0.05;
+    particles.rotation.y = t * 0.02 + cx * 0.15;
+    cards.forEach(c => { c.userData.lift += ((c === hovered ? 1 : 0) - c.userData.lift) * 0.14; });
+    placeCards(t);
     renderOnce();
     raf = requestAnimationFrame(tick);
   }
   function update() {
     const shouldRun = visible && !document.hidden && !reduceMotion;
-    if (shouldRun && !running) { running = true; clock.start(); if (!raf) raf = requestAnimationFrame(tick); }
-    if (!shouldRun && running) { running = false; }
+    if (shouldRun && !running) { running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(tick); }
+    if (!shouldRun && running) running = false;
   }
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); }).observe(container);
   document.addEventListener('visibilitychange', update);
   new ResizeObserver(resize).observe(container);
+  root.rotation.x = 0.26;
   resize();
   update();
   if (reduceMotion) renderOnce();
