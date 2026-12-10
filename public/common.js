@@ -112,7 +112,9 @@ export function header(active) {
     <a class="brand" href="/" aria-label="College Notice Board - home"><img class="brand-logo" src="/logo.png" alt="College Notice Board" width="93" height="64"></a>
     <nav><a class="nav-link" href="/">Notices</a>${staffIn ? '<a class="nav-link" href="/admin.html">Dashboard</a>' : ''}
       <select id="themePicker" aria-label="Theme">${options}</select>
-      <a class="nav-cta" href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a></nav>
+      ${active === 'admin'
+        ? '<a class="nav-cta" href="/">View notices</a>'                       // staff pages: no student login here
+        : `<a class="nav-cta" href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a>`}</nav>
   </div></header>`;
 }
 
@@ -195,7 +197,7 @@ if (typeof document !== 'undefined' && !document.querySelector('footer.site')) {
           <div class="foot-logo">${logoImg(96)}</div>
           <p>One place for every exam date, event and announcement, so no student misses what matters.</p>
         </div>
-        <div><h4>Explore</h4><a href="/">All notices</a><a href="/student.html">Student login</a><a href="/feed.xml">RSS feed</a></div>
+        <div><h4>Explore</h4><a href="/">All notices</a><a class="foot-student" href="/student.html">Student login</a><a href="/feed.xml">RSS feed</a></div>
         <div><h4>For staff</h4><a href="/admin.html">Staff login</a><a href="/admin.html">Publish a notice</a></div>
         <div><h4>About</h4><span>College Notice &amp; Announcement Portal</span><span>IT Fest Hackathon 2026</span></div>
       </div>

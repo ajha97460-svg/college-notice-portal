@@ -417,3 +417,5 @@ html[data-theme="midnight"] .error, html[data-theme="midnight"] .empty.error { c
 @keyframes aurora { to { transform: translate3d(-6%, 5%, 0) scale(1.12) rotate(4deg); } }
 .hero2-inner { z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .hero2::after { animation: none; } }
+/* staff pages show no student login (header button is swapped in common.js; footer link is hidden here) */
+.staff-page .foot-student { display: none; }
