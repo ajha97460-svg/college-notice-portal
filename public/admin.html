@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin - College Notice Board</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main>
+    <section id="loginView" hidden>
+      <h2>Admin login</h2>
+      <form class="panel" id="loginForm">
+        <label>Username <input name="username" required autocomplete="username"></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+        <div class="error" id="loginError"></div>
+        <div class="row"><button>Log in</button></div>
+      </form>
+    </section>
+
+    <section id="adminView" hidden>
+      <div class="row" style="justify-content: space-between">
+        <h2 id="formTitle">Publish a notice</h2>
+        <button class="secondary" id="logout">Log out</button>
+      </div>
+      <form class="panel" id="noticeForm">
+        <label>Title <input name="title" required maxlength="150"></label>
+        <label>Details <textarea name="body" rows="5" required></textarea></label>
+        <div class="row">
+          <label>Category
+            <select name="category">
+              <option value="general">General</option>
+              <option value="exam">Exam</option>
+              <option value="event">Event</option>
+            </select>
+          </label>
+          <label style="grid-auto-flow: column; align-items: center; gap: 8px">
+            <input type="checkbox" name="is_important"> Mark as important
+          </label>
+        </div>
+        <label>Related link (optional) <input name="link" type="url" placeholder="https://..."></label>
+        <div class="error" id="formError"></div>
+        <div class="row">
+          <button id="saveBtn">Publish</button>
+          <button type="button" class="secondary" id="cancelEdit" hidden>Cancel edit</button>
+        </div>
+      </form>
+
+      <h3>Published notices</h3>
+      <div id="adminList"></div>
+    </section>
+  </main>
+  <script type="module">
+    import { esc, fmtDate, api, header } from '/common.js';
+    document.getElementById('header').innerHTML = header('admin');
+
+    const loginView = document.getElementById('loginView');
+    const adminView = document.getElementById('adminView');
+    const form = document.getElementById('noticeForm');
+    const formError = document.getElementById('formError');
+    let editingId = null;
+
+    function show(loggedIn) { loginView.hidden = loggedIn; adminView.hidden = !loggedIn; if (loggedIn) loadList(); }
+    show(!!localStorage.getItem('adminToken'));
+
+    document.getElementById('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      try {
+        const { token } = await api('/api/login', { method: 'POST', body: JSON.stringify(data) });
+        localStorage.setItem('adminToken', token);
+        document.getElementById('loginError').textContent = '';
+        show(true);
+      } catch (err) { document.getElementById('loginError').textContent = err.message; }
+    });
+
+    document.getElementById('logout').addEventListener('click', async () => {
+      try { await api('/api/logout', { method: 'POST' }); } catch {}
+      localStorage.removeItem('adminToken'); show(false);
+    });
+
+    function resetForm() {
+      editingId = null; form.reset();
+      document.getElementById('formTitle').textContent = 'Publish a notice';
+      document.getElementById('saveBtn').textContent = 'Publish';
+      document.getElementById('cancelEdit').hidden = true;
+      formError.textContent = '';
+    }
+    document.getElementById('cancelEdit').addEventListener('click', resetForm);
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const payload = {
+        title: fd.get('title'), body: fd.get('body'), category: fd.get('category'),
+        link: fd.get('link'), is_important: fd.get('is_important') === 'on',
+      };
+      try {
+        await api(editingId ? `/api/notices/${editingId}` : '/api/notices',
+          { method: editingId ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+        resetForm(); loadList();
+      } catch (err) {
+        if (/login required/i.test(err.message)) { localStorage.removeItem('adminToken'); show(false); }
+        formError.textContent = err.message;
+      }
+    });
+
+    async function loadList() {
+      const notices = await api('/api/notices');
+      const el = document.getElementById('adminList');
+      if (!notices.length) { el.innerHTML = '<div class="empty">No notices yet.</div>'; return; }
+      el.innerHTML = notices.map(n => `
+        <div class="admin-item">
+          <div>
+            <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
+            ${n.is_important ? '<span class="badge important">Important</span>' : ''}
+            <strong>${esc(n.title)}</strong> <span class="meta">${fmtDate(n.created_at)}</span>
+          </div>
+          <div class="row">
+            <button class="secondary" data-edit="${n.id}">Edit</button>
+            <button class="danger" data-del="${n.id}">Delete</button>
+          </div>
+        </div>`).join('');
+      el._notices = notices;
+    }
+
+    document.getElementById('adminList').addEventListener('click', async e => {
+      const el = e.currentTarget;
+      const editId = e.target.dataset.edit, delId = e.target.dataset.del;
+      if (editId) {
+        const n = el._notices.find(x => x.id === Number(editId));
+        editingId = n.id;
+        form.elements.title.value = n.title; form.elements.body.value = n.body; form.elements.category.value = n.category;
+        form.elements.link.value = n.link || ''; form.elements.is_important.checked = !!n.is_important;
+        document.getElementById('formTitle').textContent = 'Edit notice';
+        document.getElementById('saveBtn').textContent = 'Save changes';
+        document.getElementById('cancelEdit').hidden = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (delId && confirm('Delete this notice?')) {
+        try { await api(`/api/notices/${delId}`, { method: 'DELETE' }); loadList(); }
+        catch (err) { formError.textContent = err.message; }
+      }
+    });
+  </script>
+</body>
+</html>
