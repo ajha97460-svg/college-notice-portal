@@ -273,3 +273,9 @@ test('the 3D page is the home page; the old design is at /classic; old notice li
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('location'), '/#/notice/7');
 });
+
+test('/favicon.ico (asked for by every browser) leads to the real icon instead of a 404', async () => {
+  const res = await fetch(`${base}/favicon.ico`, { redirect: 'manual' });
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get('location'), '/favicon.png');
+});
