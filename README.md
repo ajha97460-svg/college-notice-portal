@@ -34,6 +34,8 @@ AI tool used: Claude (via the YourQuantix assistant). Every AI-assisted part was
 | Task | AI used for | Files / modules |
 |---|---|---|
 | Project setup | Suggested structure and stack | package.json, .gitignore |
+| Database and REST API | Drafted SQLite schema, API routes, password hashing; team to review | db.js, server.js, seed.js |
+| Student and admin pages | Drafted HTML/CSS/JS pages; team to review | public/*.html, public/*.js, public/style.css |
 
 ## What we would improve
 - Email or push notifications, file attachments, multiple admin roles
