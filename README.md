@@ -4,7 +4,7 @@ IT Fest Hackathon 2026 - Topic 15
 A centralized college notice website. Authorized admins publish notices; students find them easily.
 
 ## Features
-- Staff login and notice publishing form (create, edit, delete)
+- Staff login and an admin dashboard: summary cards (live, important, expired, views and more), a "+ Add notice" button that opens the publish form, and create, edit and delete with confirmation messages
 - Optional attachment on a notice: PDF, PNG, JPG or WebP up to 5 MB (checked by file content), image preview on the details page
 - Optional notice date (shown on the notice and used for the archive)
 - Student accounts for college members: students register with a college registration code, then see notices for their own department and semester, with unread tracking on every device (reading without an account still works)
@@ -64,6 +64,7 @@ AI tool used: Claude (via the YourQuantix assistant). Every AI-assisted part was
 | System diagrams | Drafted the diagram sources (Mermaid) and rendered images; team to review against the code | docs/DIAGRAMS.md, docs/diagrams/* |
 | Notifications (push, banner, RSS, WhatsApp share) and phone-layout check | Drafted code, tests and browser test scripts; team to review | push.js, match.js, public/sw.js, public/push.js, server.js, test/push.test.js |
 | Student accounts, college code, read tracking | Drafted code, API tests and browser test scripts; team to review | server.js, db.js, public/student.html, public/index.html, test/student.test.js |
+| Admin dashboard (stats cards, Add notice flow) | Drafted code, API test and browser test script; team to review | public/admin.html, server.js (/api/stats), test/student.test.js |
 | Pitch slides, demo script, Q&A prep | Drafted the slide deck and speaking notes; team to review and adapt | docs/slides/* |
 
 ## What we would improve

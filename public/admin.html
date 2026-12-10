@@ -21,12 +21,19 @@
 
     <section id="adminView" hidden>
       <div class="row" style="justify-content: space-between">
-        <h2 id="formTitle">Publish a notice</h2>
+        <h2>Dashboard</h2>
         <div class="row">
           <span class="muted" id="whoami"></span>
           <button class="secondary" id="logout">Log out</button>
         </div>
       </div>
+      <div class="stats" id="stats" aria-label="Summary"></div>
+      <div class="row dash-actions">
+        <button id="addBtn">+ Add notice</button>
+      </div>
+      <div class="flash" id="flash" role="status" hidden></div>
+      <section id="formWrap" hidden>
+      <h3 id="formTitle">Add a notice</h3>
       <form class="panel" id="noticeForm">
         <label>Title <input name="title" required maxlength="150"></label>
         <label>Details <textarea name="body" rows="5" required></textarea></label>
@@ -64,11 +71,12 @@
         <div class="error" id="formError"></div>
         <div class="row">
           <button id="saveBtn">Publish</button>
-          <button type="button" class="secondary" id="cancelEdit" hidden>Cancel edit</button>
+          <button type="button" class="secondary" id="cancelEdit">Cancel</button>
         </div>
       </form>
+      </section>
 
-      <h3>Notices</h3>
+      <h3>All notices</h3>
       <div id="adminList"></div>
 
       <section id="staffView" hidden>
@@ -104,6 +112,8 @@
     const form = document.getElementById('noticeForm');
     const formError = document.getElementById('formError');
     const currentFileEl = document.getElementById('currentFile');
+    const formWrap = document.getElementById('formWrap');
+    const flash = document.getElementById('flash');
     let editingId = null;
     let me = null;          // { username, role }
     let currentFile = null; // { file, name } already attached to the notice being edited
@@ -117,12 +127,17 @@
       try { me = await api('/api/me'); showAdmin(); }
       catch { localStorage.removeItem('adminToken'); showLogin(); }
     }
-    function showLogin() { loginView.hidden = false; adminView.hidden = true; }
+    function showLogin() {
+      loginView.hidden = false; adminView.hidden = true;
+      // Never leave the previous user's numbers or lists in the page.
+      for (const id of ['stats', 'adminList', 'staffList', 'studentList']) document.getElementById(id).innerHTML = '';
+      flash.hidden = true; formWrap.hidden = true;
+    }
     function showAdmin() {
       loginView.hidden = true; adminView.hidden = false;
       document.getElementById('whoami').textContent = `${me.username} (${me.role})`;
       staffView.hidden = me.role !== 'admin';
-      loadList();
+      loadStats(); loadList();
       if (me.role === 'admin') { loadStaff(); loadStudents(); }
     }
     start();
@@ -156,12 +171,34 @@
 
     function resetForm() {
       editingId = null; currentFile = null; removeFile = false; form.reset();
-      document.getElementById('formTitle').textContent = 'Publish a notice';
+      document.getElementById('formTitle').textContent = 'Add a notice';
       document.getElementById('saveBtn').textContent = 'Publish';
-      document.getElementById('cancelEdit').hidden = true;
+      formWrap.hidden = true;
       formError.textContent = ''; showCurrentFile();
     }
     document.getElementById('cancelEdit').addEventListener('click', resetForm);
+    document.getElementById('addBtn').addEventListener('click', () => {
+      resetForm(); flash.hidden = true; formWrap.hidden = false;
+      formWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      form.elements.title.focus();
+    });
+
+    function showFlash(message, id) {
+      flash.innerHTML = esc(message) + (id ? ` <a href="/notice.html?id=${id}" target="_blank" rel="noopener">View it as a student</a>` : '');
+      flash.hidden = false;
+    }
+
+    const card = (value, label) => `<div class="stat"><div class="stat-num">${value}</div><div class="stat-label">${label}</div></div>`;
+    async function loadStats() {
+      try {
+        const s = await api('/api/stats');
+        const cards = [card(s.active, 'Live notices'), card(s.important, 'Important'), card(s.expired, 'Expired'),
+          card(`${s.byCategory.exam} / ${s.byCategory.event} / ${s.byCategory.general}`, 'Exam / Event / General'),
+          card(s.views, 'Total views'), card(s.mine, 'Published by me')];
+        if (s.students !== undefined) cards.push(card(s.students, 'Students'), card(s.subscribers, 'Push subscribers'));
+        document.getElementById('stats').innerHTML = cards.join('');
+      } catch (err) { document.getElementById('stats').innerHTML = ''; }
+    }
 
     function handleAuthError(err) {
       if (/login required/i.test(err.message)) { localStorage.removeItem('adminToken'); showLogin(); }
@@ -183,9 +220,12 @@
           expires_at: fd.get('expires_at'), notice_date: fd.get('notice_date'),
           attachment: attachment ? attachment.file : '', attachment_name: attachment ? attachment.name : '',
         };
-        await api(editingId ? `/api/notices/${editingId}` : '/api/notices',
+        const wasEditing = !!editingId;
+        const result = await api(editingId ? `/api/notices/${editingId}` : '/api/notices',
           { method: editingId ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-        resetForm(); loadList();
+        const savedId = wasEditing ? editingId : result.id;
+        resetForm(); loadStats(); loadList();
+        showFlash(wasEditing ? 'Changes saved.' : 'Notice published. Students can see it now.', savedId);
       } catch (err) { handleAuthError(err); formError.textContent = err.message; }
       finally { btn.disabled = false; }
     });
@@ -233,11 +273,11 @@
         showCurrentFile();
         document.getElementById('formTitle').textContent = 'Edit notice';
         document.getElementById('saveBtn').textContent = 'Save changes';
-        document.getElementById('cancelEdit').hidden = false;
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        flash.hidden = true; formWrap.hidden = false;
+        formWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
       if (delId && confirm('Delete this notice?')) {
-        try { await api(`/api/notices/${delId}`, { method: 'DELETE' }); loadList(); }
+        try { await api(`/api/notices/${delId}`, { method: 'DELETE' }); loadList(); loadStats(); showFlash('Notice deleted.'); }
         catch (err) { handleAuthError(err); formError.textContent = err.message; }
       }
     });

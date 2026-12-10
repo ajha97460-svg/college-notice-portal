@@ -134,3 +134,22 @@ test('student logout ends the session', async () => {
   assert.equal((await call('/api/student/logout', { method: 'POST', student: data.token })).status, 200);
   assert.equal((await call('/api/student/me', { student: data.token })).status, 401);
 });
+
+test('dashboard stats: staff only, with admin-only extras', async () => {
+  assert.equal((await call('/api/stats')).status, 401);
+  assert.equal((await call('/api/stats', { admin: studentToken })).status, 401, 'a student token is not staff');
+  const s = await json(await call('/api/stats', { admin: adminToken }));
+  assert.ok(s.total >= 3);
+  assert.equal(s.total, s.active + s.expired);
+  assert.equal(s.mine, s.total, 'every notice in this test was published by admin');
+  assert.equal(typeof s.byCategory.exam, 'number');
+  assert.equal(typeof s.students, 'number');
+  assert.equal(typeof s.subscribers, 'number');
+  // a staff (teacher) account gets the numbers but not the admin-only ones
+  await call('/api/staff', { method: 'POST', body: { username: 'statsteacher', password: 'secret1', role: 'staff' }, admin: adminToken });
+  const t = (await json(await call('/api/login', { method: 'POST', body: { username: 'statsteacher', password: 'secret1' } }))).token;
+  const ts = await json(await call('/api/stats', { admin: t }));
+  assert.equal(ts.mine, 0);
+  assert.equal(ts.students, undefined);
+  assert.equal(ts.subscribers, undefined);
+});

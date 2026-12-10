@@ -79,3 +79,11 @@ nav a { white-space: nowrap; }
 
 [hidden] { display: none !important; }
 header .bar { flex-wrap: wrap; gap: 6px 16px; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 14px 0; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.stat-num { font-size: 1.6rem; font-weight: 700; color: var(--primary); }
+.stat-label { color: var(--muted); font-size: .85rem; }
+.dash-actions { margin: 6px 0 14px; }
+.dash-actions button { font-size: 1.05rem; padding: 11px 20px; }
+.flash { background: #e6f6ec; border: 1px solid #9fd3b3; color: #1b5e37; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
