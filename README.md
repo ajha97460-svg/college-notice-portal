@@ -47,6 +47,8 @@ The database is the file `notices.db` and uploads go in `uploads/`. Browser push
 ## Third-party libraries
 - **express**: web server and routing
 - **web-push**: sends browser push notifications (the push integration was built during the event)
+- **three** (three.js, MIT licence): draws the 3D notice board in the home page banner. It is served from this project's own 
+ode_modules, so no internet or CDN is needed, and the page falls back to a flat logo when a device has no WebGL.
 
 Built-in Node.js modules are used for everything else (`node:sqlite`, `node:crypto`, `node:test`). The front end is plain HTML, CSS and JavaScript with no framework or UI kit.
 

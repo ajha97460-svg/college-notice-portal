@@ -35,6 +35,8 @@ app.use((req, res, next) => {
   }
   next();
 });
+// three.js (3D banner) is served from this project's own node_modules, so no internet or CDN is needed.
+app.use('/vendor/three', express.static(path.resolve('node_modules/three/build'), { maxAge: '1d' }));
 app.use(express.static('public'));
 app.use('/uploads', express.static(UPLOAD_DIR, {
   setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff'),

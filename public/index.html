@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College Notice Board</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
   <link rel="alternate" type="application/rss+xml" title="College notices" href="/feed.xml">
@@ -12,7 +13,6 @@
   <div id="header"></div>
   <main>
     <section class="hero" id="hero">
-      <div class="hero-logo" id="heroLogo" aria-hidden="true"></div>
       <div class="hero-text">
         <h1>All your college notices, in one place</h1>
         <p id="heroSub">Exams, events and announcements. No more missed deadlines.</p>
@@ -22,6 +22,7 @@
           <button id="heroNotify" class="ghost">&#128276; Get notified</button>
         </div>
       </div>
+      <div class="hero-3d" id="hero3d" aria-hidden="true"><div class="hero-logo" id="heroLogo"></div></div>
     </section>
     <div class="banner" id="newBanner" hidden>
       <span id="newBannerText"></span>
@@ -218,6 +219,7 @@
       showWhatsNew();
       loadArchive(); load();   // the list loads first ...
       fillHero();              // ... then the banner numbers
+      start3D();               // ... then the 3D board
     }
 
     // ---- hero banner: logo, welcome line and live numbers ----
@@ -245,6 +247,16 @@
           chip(all.total, all.total === 1 ? 'live notice' : 'live notices') + chip(important.total, 'important') +
           (me ? chip(me.unread, 'unread for you') : '');
       } catch { /* the chips are optional */ }
+    }
+
+    // 3D notice board in the banner. If the device cannot run WebGL, the flat logo simply stays.
+    async function start3D() {
+      const box = document.getElementById('hero3d');
+      try {
+        const data = await api('/api/notices?limit=4');
+        const mod = await import('/hero3d.js');
+        if (mod.startHero3D(box, data.items)) box.classList.add('on');
+      } catch { /* flat logo stays */ }
     }
     start();
   </script>

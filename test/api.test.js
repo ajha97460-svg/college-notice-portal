@@ -223,3 +223,13 @@ test('unknown API addresses answer with JSON, not an HTML page', async () => {
   assert.match(res.headers.get('content-type'), /json/);
 });
 
+
+test('the 3D library and the favicon are served locally', async () => {
+  const lib = await fetch(`${base}/vendor/three/three.module.js`);
+  assert.equal(lib.status, 200);
+  assert.match(lib.headers.get('content-type'), /javascript/);
+  assert.equal((await fetch(`${base}/vendor/three/three.core.js`)).status, 200, 'the module imports three.core.js');
+  const icon = await fetch(`${base}/favicon.svg`);
+  assert.equal(icon.status, 200);
+  assert.match(icon.headers.get('content-type'), /svg/);
+});

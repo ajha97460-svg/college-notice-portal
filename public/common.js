@@ -119,8 +119,24 @@ document.addEventListener('change', e => {
   if (e.target && e.target.id === 'themePicker') {
     localStorage.setItem('theme', e.target.value);
     document.documentElement.setAttribute('data-theme', e.target.value);
+    window.dispatchEvent(new Event('themechange'));
   }
 });
+
+// ---- 3D tilt: cards lean slightly toward the mouse (only with a mouse, and not when motion is reduced) ----
+if (window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+  document.addEventListener('pointermove', e => {
+    const card = e.target.closest && e.target.closest('.card');
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 7).toFixed(2) + 'deg');
+    card.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - 0.5) * 7).toFixed(2) + 'deg');
+  });
+  document.addEventListener('pointerout', e => {
+    const card = e.target.closest && e.target.closest('.card');
+    if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
+  });
+}
 
 // ---- logo: a notice board with a pinned "new" dot. Drawn here, so no image files or licences. ----
 export function logoSvg(size = 32) {

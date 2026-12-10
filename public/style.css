@@ -157,6 +157,7 @@ header nav a:hover { background: rgba(255, 255, 255, .16); }
               radial-gradient(circle at 6% 120%, rgba(255, 255, 255, .16) 0, rgba(255, 255, 255, 0) 46%),
               linear-gradient(135deg, var(--header-bg), var(--primary)); }
 .hero-logo { flex: none; color: var(--header-text); filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .25)); }
+.hero-text { flex: 1 1 0; min-width: 0; }
 .hero h1 { margin: 0 0 6px; font-size: clamp(1.45rem, 3.6vw, 2.15rem); line-height: 1.2; letter-spacing: -.01em; }
 .hero p { margin: 0 0 14px; opacity: .93; font-size: 1.02rem; }
 .hero-chips { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -169,8 +170,8 @@ html[data-theme="midnight"] .hero-actions button:not(.ghost) { background: #e8ec
 
 /* cards: coloured stripe by category, soft shadow, lift on hover */
 .card, .detail { box-shadow: var(--shadow); border-left: 6px solid var(--line); }
-.card { transition: transform .15s ease, box-shadow .15s ease; }
-.card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+.card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .12s ease-out, box-shadow .15s ease, translate .15s ease; will-change: transform; }
+.card:hover { translate: 0 -3px; box-shadow: var(--shadow-hover); }
 .card[data-cat="exam"], .detail[data-cat="exam"] { border-left-color: var(--exam); }
 .card[data-cat="event"], .detail[data-cat="event"] { border-left-color: var(--event); }
 .card[data-cat="general"], .detail[data-cat="general"] { border-left-color: var(--general); }
@@ -208,3 +209,10 @@ footer.site a { color: var(--primary); }
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 @media print { .hero, footer.site { display: none !important; } .card, .detail { box-shadow: none; } }
+/* 3D notice board in the banner (three.js). The flat logo shows until/unless the 3D scene starts. */
+.hero-3d { position: relative; flex: 0 0 380px; height: 290px; display: flex; align-items: center; justify-content: center; margin: -10px -6px -10px 0; }
+.hero-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero-3d.on .hero-logo { display: none; }
+@media (max-width: 860px) { .hero-3d { flex-basis: 300px; height: 240px; } }
+@media (max-width: 600px) { .hero-3d { flex: none; width: 100%; height: 230px; margin: 0; } .hero-text { width: 100%; } }
+@media print { .hero-3d { display: none !important; } }
