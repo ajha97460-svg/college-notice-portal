@@ -10,8 +10,10 @@
   <div id="header"></div>
   <main>
     <div class="toolbar">
-      <input type="search" id="q" placeholder="Search notices...">
-      <select id="month"><option value="">All dates (archive)</option></select>
+      <input type="search" id="q" placeholder="Search notices..." aria-label="Search notices">
+      <select id="department" aria-label="Department"><option value="">All departments</option></select>
+      <select id="semester" aria-label="Semester"><option value="">All semesters</option></select>
+      <select id="month" aria-label="Archive month"><option value="">All dates (archive)</option></select>
       <button class="secondary" id="clear">Clear</button>
     </div>
     <div class="tabs" id="tabs">
@@ -20,53 +22,83 @@
       <button class="tab" data-cat="event">Events</button>
       <button class="tab" data-cat="general">General</button>
     </div>
+    <div class="summary" id="summary"></div>
     <div id="list"></div>
+    <div class="pager" id="pager"></div>
   </main>
   <script type="module">
-    import { esc, fmtDate, monthLabel, api, header } from '/common.js';
+    import { esc, fmtDate, monthLabel, api, header, targetLabel, isNew, DEPARTMENTS, SEMESTERS } from '/common.js';
     document.getElementById('header').innerHTML = header();
 
-    const state = { q: '', category: '', month: '' };
+    const state = { q: '', category: '', month: '', department: '', semester: '', page: 1 };
     const list = document.getElementById('list');
+    const summary = document.getElementById('summary');
+    const pager = document.getElementById('pager');
+
+    document.getElementById('department').innerHTML += DEPARTMENTS.map(d => `<option>${esc(d)}</option>`).join('');
+    document.getElementById('semester').innerHTML += SEMESTERS.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
 
     async function load() {
-      const params = new URLSearchParams();
+      list.innerHTML = '<div class="empty">Loading notices...</div>';
+      const params = new URLSearchParams({ limit: 8 });
       for (const [k, v] of Object.entries(state)) if (v) params.set(k, v);
-      const notices = await api('/api/notices?' + params);
-      if (!notices.length) { list.innerHTML = '<div class="empty">No notices found.</div>'; return; }
-      list.innerHTML = notices.map(n => `
-        <a class="card ${n.is_important ? 'important' : ''}" href="/notice.html?id=${n.id}">
-          <div class="meta">
-            <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
-            ${n.is_important ? '<span class="badge important">Important</span>' : ''}
-            <span>${fmtDate(n.created_at)}</span>
-          </div>
-          <h3>${esc(n.title)}</h3>
-          <p>${esc(n.body.length > 140 ? n.body.slice(0, 140) + '...' : n.body)}</p>
-        </a>`).join('');
+      try {
+        const data = await api('/api/notices?' + params);
+        summary.textContent = data.total ? `${data.total} notice${data.total === 1 ? '' : 's'}` : '';
+        if (!data.items.length) {
+          list.innerHTML = '<div class="empty">No notices found. Try clearing the filters.</div>';
+          pager.innerHTML = ''; return;
+        }
+        list.innerHTML = data.items.map(n => `
+          <a class="card ${n.is_important ? 'important' : ''}" href="/notice.html?id=${n.id}">
+            <div class="meta">
+              <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
+              ${n.is_important ? '<span class="badge important">Important</span>' : ''}
+              ${isNew(n) ? '<span class="badge new">New</span>' : ''}
+              <span>${fmtDate(n.created_at)}</span>
+              <span>&middot; ${esc(targetLabel(n))}</span>
+            </div>
+            <h3>${esc(n.title)}</h3>
+            <p>${esc(n.body.length > 140 ? n.body.slice(0, 140) + '...' : n.body)}</p>
+          </a>`).join('');
+        pager.innerHTML = data.pages > 1 ? `
+          <button class="secondary" id="prev" ${data.page <= 1 ? 'disabled' : ''}>&larr; Previous</button>
+          <span>Page ${data.page} of ${data.pages}</span>
+          <button class="secondary" id="next" ${data.page >= data.pages ? 'disabled' : ''}>Next &rarr;</button>` : '';
+        document.getElementById('prev')?.addEventListener('click', () => { state.page--; load(); window.scrollTo(0, 0); });
+        document.getElementById('next')?.addEventListener('click', () => { state.page++; load(); window.scrollTo(0, 0); });
+      } catch (e) {
+        list.innerHTML = `<div class="empty error">${esc(e.message)} <button id="retry">Retry</button></div>`;
+        document.getElementById('retry').addEventListener('click', load);
+      }
     }
 
     async function loadArchive() {
-      const months = await api('/api/archive');
-      const sel = document.getElementById('month');
-      sel.innerHTML = '<option value="">All dates (archive)</option>' +
-        months.map(m => `<option value="${m.month}">${monthLabel(m.month)} (${m.count})</option>`).join('');
+      try {
+        const months = await api('/api/archive');
+        document.getElementById('month').innerHTML = '<option value="">All dates (archive)</option>' +
+          months.map(m => `<option value="${m.month}">${monthLabel(m.month)} (${m.count})</option>`).join('');
+      } catch { /* the list shows the error */ }
     }
 
+    const refilter = () => { state.page = 1; load(); };
     let timer;
     document.getElementById('q').addEventListener('input', e => {
       clearTimeout(timer);
-      timer = setTimeout(() => { state.q = e.target.value.trim(); load(); }, 250);
+      timer = setTimeout(() => { state.q = e.target.value.trim(); refilter(); }, 250);
     });
-    document.getElementById('month').addEventListener('change', e => { state.month = e.target.value; load(); });
+    for (const key of ['month', 'department', 'semester']) {
+      document.getElementById(key).addEventListener('change', e => { state[key] = e.target.value; refilter(); });
+    }
     document.getElementById('tabs').addEventListener('click', e => {
       const btn = e.target.closest('.tab'); if (!btn) return;
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      btn.classList.add('active'); state.category = btn.dataset.cat; load();
+      btn.classList.add('active'); state.category = btn.dataset.cat; refilter();
     });
     document.getElementById('clear').addEventListener('click', () => {
-      state.q = state.category = state.month = '';
-      document.getElementById('q').value = ''; document.getElementById('month').value = '';
+      Object.assign(state, { q: '', category: '', month: '', department: '', semester: '', page: 1 });
+      document.getElementById('q').value = '';
+      for (const key of ['month', 'department', 'semester']) document.getElementById(key).value = '';
       document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
       load();
     });

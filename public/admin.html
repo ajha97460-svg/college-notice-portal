@@ -40,6 +40,17 @@
           </label>
         </div>
         <label>Related link (optional) <input name="link" type="url" placeholder="https://..."></label>
+        <div class="row">
+          <label>Department
+            <select name="department"><option value="">All departments</option></select>
+          </label>
+          <label>Semester
+            <select name="semester"><option value="">All semesters</option></select>
+          </label>
+          <label>Hide after (optional)
+            <input name="expires_at" type="date">
+          </label>
+        </div>
         <div class="error" id="formError"></div>
         <div class="row">
           <button id="saveBtn">Publish</button>
@@ -52,7 +63,7 @@
     </section>
   </main>
   <script type="module">
-    import { esc, fmtDate, api, header } from '/common.js';
+    import { esc, fmtDate, fmtDay, api, header, targetLabel, isExpired, DEPARTMENTS, SEMESTERS } from '/common.js';
     document.getElementById('header').innerHTML = header('admin');
 
     const loginView = document.getElementById('loginView');
@@ -60,6 +71,9 @@
     const form = document.getElementById('noticeForm');
     const formError = document.getElementById('formError');
     let editingId = null;
+
+    form.elements.department.innerHTML += DEPARTMENTS.map(d => `<option>${esc(d)}</option>`).join('');
+    form.elements.semester.innerHTML += SEMESTERS.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
 
     function show(loggedIn) { loginView.hidden = loggedIn; adminView.hidden = !loggedIn; if (loggedIn) loadList(); }
     show(!!localStorage.getItem('adminToken'));
@@ -95,6 +109,7 @@
       const payload = {
         title: fd.get('title'), body: fd.get('body'), category: fd.get('category'),
         link: fd.get('link'), is_important: fd.get('is_important') === 'on',
+        department: fd.get('department'), semester: fd.get('semester'), expires_at: fd.get('expires_at'),
       };
       try {
         await api(editingId ? `/api/notices/${editingId}` : '/api/notices',
@@ -107,7 +122,13 @@
     });
 
     async function loadList() {
-      const notices = await api('/api/notices');
+      let notices;
+      try {
+        notices = (await api('/api/notices?expired=1&limit=100')).items;
+      } catch (err) {
+        document.getElementById('adminList').innerHTML = `<div class="empty error">${esc(err.message)}</div>`;
+        return;
+      }
       const el = document.getElementById('adminList');
       if (!notices.length) { el.innerHTML = '<div class="empty">No notices yet.</div>'; return; }
       el.innerHTML = notices.map(n => `
@@ -115,7 +136,9 @@
           <div>
             <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
             ${n.is_important ? '<span class="badge important">Important</span>' : ''}
+            ${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}
             <strong>${esc(n.title)}</strong> <span class="meta">${fmtDate(n.created_at)}</span>
+            <div class="meta">${esc(targetLabel(n))}${n.expires_at ? ` &middot; hides after ${fmtDay(n.expires_at)}` : ''} &middot; ${n.views} view${n.views === 1 ? '' : 's'}</div>
           </div>
           <div class="row">
             <button class="secondary" data-edit="${n.id}">Edit</button>
@@ -133,6 +156,9 @@
         editingId = n.id;
         form.elements.title.value = n.title; form.elements.body.value = n.body; form.elements.category.value = n.category;
         form.elements.link.value = n.link || ''; form.elements.is_important.checked = !!n.is_important;
+        form.elements.department.value = n.department || '';
+        form.elements.semester.value = n.semester || '';
+        form.elements.expires_at.value = n.expires_at || '';
         document.getElementById('formTitle').textContent = 'Edit notice';
         document.getElementById('saveBtn').textContent = 'Save changes';
         document.getElementById('cancelEdit').hidden = false;

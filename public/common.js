@@ -1,10 +1,20 @@
+// Edit this list to match the college's real departments.
+export const DEPARTMENTS = ['BCA', 'BBA', 'BIM', 'BIT', 'BSc CSIT'];
+export const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
+
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+const toDate = sqlDate => new Date(sqlDate.replace(' ', 'T') + 'Z');
+
 export function fmtDate(sqlDate) {
-  const d = new Date(sqlDate.replace(' ', 'T') + 'Z');
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  return toDate(sqlDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+export function fmtDay(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function monthLabel(ym) {
@@ -12,10 +22,38 @@ export function monthLabel(ym) {
   return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }
 
+export function targetLabel(n) {
+  const parts = [];
+  parts.push(n.department ? n.department : 'All departments');
+  parts.push(n.semester ? `Semester ${n.semester}` : 'All semesters');
+  return parts.join(' / ');
+}
+
+export function isExpired(n) {
+  return !!n.expires_at && n.expires_at < new Date().toISOString().slice(0, 10);
+}
+
+// ---- "New" badge: a notice is new if it is recent and this browser has not opened it yet ----
+const SEEN_KEY = 'seenNotices';
+const seen = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch { return new Set(); } };
+export function markSeen(id) {
+  const s = seen(); s.add(Number(id));
+  localStorage.setItem(SEEN_KEY, JSON.stringify([...s]));
+}
+export function isNew(n) {
+  const ageDays = (Date.now() - toDate(n.created_at).getTime()) / 86400000;
+  return ageDays <= 14 && !seen().has(n.id);
+}
+
 export async function api(path, options = {}) {
   const token = localStorage.getItem('adminToken');
   const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
-  const res = await fetch(path, { ...options, headers });
+  let res;
+  try {
+    res = await fetch(path, { ...options, headers });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection and try again.');
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;

@@ -9,28 +9,41 @@
 <body>
   <div id="header"></div>
   <main>
-    <p><a href="/">&larr; Back to all notices</a></p>
-    <div id="detail"></div>
+    <p class="no-print"><a href="/">&larr; Back to all notices</a></p>
+    <div id="detail"><div class="empty">Loading...</div></div>
   </main>
   <script type="module">
-    import { esc, fmtDate, api, header } from '/common.js';
+    import { esc, fmtDate, fmtDay, api, header, targetLabel, isExpired, markSeen } from '/common.js';
     document.getElementById('header').innerHTML = header();
     const box = document.getElementById('detail');
     const id = new URLSearchParams(location.search).get('id');
     try {
       const n = await api('/api/notices/' + encodeURIComponent(id));
+      markSeen(n.id);
       document.title = n.title;
       box.innerHTML = `
         <div class="detail ${n.is_important ? 'important' : ''}">
           <div class="meta">
             <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
             ${n.is_important ? '<span class="badge important">Important</span>' : ''}
+            ${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}
             <span>Published ${fmtDate(n.created_at)}</span>
           </div>
           <h1>${esc(n.title)}</h1>
+          <p class="muted">For: ${esc(targetLabel(n))}${n.expires_at ? ` &middot; Valid until ${fmtDay(n.expires_at)}` : ''}</p>
           <div class="body">${esc(n.body)}</div>
           ${n.link ? `<p><a href="${esc(n.link)}" target="_blank" rel="noopener">Open related link</a></p>` : ''}
+          <div class="row no-print" style="margin-top:16px">
+            <button class="secondary" id="copy">Copy link</button>
+            <button class="secondary" id="print">Print</button>
+            <span id="copied" class="muted"></span>
+          </div>
         </div>`;
+      document.getElementById('print').addEventListener('click', () => window.print());
+      document.getElementById('copy').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(location.href); document.getElementById('copied').textContent = 'Link copied!'; }
+        catch { document.getElementById('copied').textContent = 'Copy failed - copy the address bar instead.'; }
+      });
     } catch (e) {
       box.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
     }
