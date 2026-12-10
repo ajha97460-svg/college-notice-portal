@@ -41,6 +41,9 @@ const ROLES = ['admin', 'staff'];
 const ATTACHMENT_RE = /^[a-f0-9]{32}\.(pdf|png|jpg|webp)$/;
 const sessions = new Map(); // token -> { id, username, role } (in memory, fine for a demo)
 const studentSessions = new Map(); // student token -> { id, student_id, name } (separate from staff sessions)
+if (process.env.NODE_ENV === 'production' && !process.env.STUDENT_CODE) {
+  throw new Error('Set STUDENT_CODE before running in production (the default demo code is public).');
+}
 const STUDENT_CODE = process.env.STUDENT_CODE || 'college2026'; // the college shares this code so only members can register
 
 // ---- login rate limit: 5 failed attempts per IP, then locked for 10 minutes ----

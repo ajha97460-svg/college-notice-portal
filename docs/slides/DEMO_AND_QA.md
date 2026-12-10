@@ -1,4 +1,4 @@
-﻿# Demo script and judge Q&A
+# Demo script and judge Q&A
 
 ## Before you go on stage (5 minutes)
 - [ ] Laptop charged, charger plugged in, Wi-Fi not needed (the app runs locally).
@@ -48,7 +48,7 @@ Every member must answer in their own words. These are starting points.
 - *Known limits (say these before they ask):* sessions are kept in memory and reset on restart; the demo passwords must be changed; there is no HTTPS locally.
 
 **AI and ownership**
-- *Which parts did AI write?* Say exactly what the README table says: AI drafted the server, database, pages, tests and diagrams. The team reviewed, ran and tested them.
+- *Which parts did AI write?* Say exactly what the README says: the team chose the topic and features and gave the instructions; Claude wrote most of the code, tests, diagrams and slides. Only claim that "the team reviewed and tested it" if each member really did. Know your own part well enough to explain it without the screen.
 - *Show me something AI got wrong and how you fixed it.* Prepare a real example from your session. (For instance: an early version of the admin page had a form-field access problem that was fixed after review.) Use only what your team really saw.
 - *Could you rebuild this part without AI?* Answer for your own part. If the honest answer is "not fully", say what you would need to learn.
 

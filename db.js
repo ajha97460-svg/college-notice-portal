@@ -82,6 +82,9 @@ export function verifyPassword(password, stored) {
 
 export function ensureAdmin() {
   const username = process.env.ADMIN_USER || 'admin';
+  if (process.env.NODE_ENV === 'production' && !process.env.ADMIN_PASS) {
+    throw new Error('Set ADMIN_PASS before running in production (the default demo password is public).');
+  }
   const password = process.env.ADMIN_PASS || 'admin123';
   const exists = db.prepare('SELECT id FROM admins WHERE username = ?').get(username);
   if (!exists) {

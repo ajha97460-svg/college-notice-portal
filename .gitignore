@@ -16,3 +16,6 @@ __pycache__/
 uploads/
 
 vapid.json
+
+~$*
+*.tmp
