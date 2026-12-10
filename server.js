@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { db, ensureAdmin, hashPassword, verifyPassword } from './db.js';
+import { publicKey, saveSubscription, removeSubscription, countSubscriptions, notifySubscribers } from './push.js';
 
 ensureAdmin();
 
@@ -187,8 +188,55 @@ app.post('/api/upload', requireAuth, express.raw({ type: () => true, limit: '5mb
 // ---- notices (public read) ----
 const EFFECTIVE_DATE = 'COALESCE(notice_date, date(created_at))';
 
+// ---- push notifications (no login: the browser keeps an anonymous subscription) ----
+app.get('/api/push/key', (req, res) => res.json({ key: publicKey }));
+
+app.post('/api/push/subscribe', (req, res) => {
+  const { subscription, category, department, semester } = req.body || {};
+  const ep = subscription?.endpoint, k = subscription?.keys;
+  if (typeof ep !== 'string' || !/^https:\/\//.test(ep) || ep.length > 600 || !k || typeof k.p256dh !== 'string' || typeof k.auth !== 'string') {
+    return res.status(400).json({ error: 'Invalid subscription' });
+  }
+  if (category && !CATEGORIES.includes(category)) return res.status(400).json({ error: 'Invalid category' });
+  if (semester && !/^[1-8]$/.test(String(semester))) return res.status(400).json({ error: 'Semester must be 1 to 8' });
+  if (String(department || '').length > 40) return res.status(400).json({ error: 'Department name is too long' });
+  if (countSubscriptions() >= 5000) return res.status(503).json({ error: 'Too many subscribers' });
+  saveSubscription({ subscription, category, department: String(department || '').trim(), semester: semester ? Number(semester) : null });
+  res.status(201).json({ ok: true });
+});
+
+app.post('/api/push/unsubscribe', (req, res) => {
+  if (typeof req.body?.endpoint === 'string') removeSubscription(req.body.endpoint);
+  res.json({ ok: true });
+});
+
+// ---- RSS feed of the latest notices ----
+const xml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+app.get('/feed.xml', (req, res) => {
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const rows = db.prepare(
+    `SELECT * FROM notices WHERE (expires_at IS NULL OR expires_at >= date('now','localtime'))
+     ORDER BY created_at DESC, id DESC LIMIT 20`
+  ).all();
+  const items = rows.map(n => `
+    <item>
+      <title>${xml((n.is_important ? '[Important] ' : '') + n.title)}</title>
+      <link>${xml(`${origin}/notice.html?id=${n.id}`)}</link>
+      <guid>${xml(`${origin}/notice.html?id=${n.id}`)}</guid>
+      <category>${xml(n.category)}</category>
+      <pubDate>${new Date(n.created_at.replace(' ', 'T') + 'Z').toUTCString()}</pubDate>
+      <description>${xml(n.body)}</description>
+    </item>`).join('');
+  res.type('application/rss+xml').send(`<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>College Notice Board</title>
+  <link>${xml(origin)}</link>
+  <description>Latest college notices and announcements</description>${items}
+</channel></rss>`);
+});
+
 app.get('/api/notices', (req, res) => {
-  const { q, category, month, important, department, semester } = req.query;
+  const { q, category, month, important, department, semester, since } = req.query;
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 8));
   const where = [];
@@ -211,6 +259,10 @@ app.get('/api/notices', (req, res) => {
     params.push(month);
   }
   if (important === '1') where.push('is_important = 1');
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(since || '')) {
+    where.push('created_at > ?');
+    params.push(since);
+  }
   if (department) {
     where.push('(department IS NULL OR department = ?)');
     params.push(String(department));
@@ -253,7 +305,12 @@ app.post('/api/notices', requireAuth, (req, res) => {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(value.title, value.body, value.category, value.is_important, value.link, value.expires_at,
     value.notice_date, value.department, value.semester, value.attachment, value.attachment_name, req.user.username);
-  res.status(201).json({ id: Number(info.lastInsertRowid) });
+  const id = Number(info.lastInsertRowid);
+  res.status(201).json({ id });
+  // Tell subscribers in the background; a push failure must never break publishing.
+  notifySubscribers({ ...value, id }).then(r => {
+    if (r.matched) console.log(`push: notice ${id} sent to ${r.sent} of ${r.matched} matching subscribers`);
+  }).catch(err => console.error('push error:', err.message));
 });
 
 app.put('/api/notices/:id', requireAuth, (req, res) => {
