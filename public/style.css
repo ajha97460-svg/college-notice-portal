@@ -67,3 +67,10 @@ img, input, select, textarea { max-width: 100%; }
 
 .attachment { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 8px; }
 .attachment img { max-width: 100%; max-height: 420px; border-radius: 8px; border: 1px solid var(--line); }
+
+.banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #e3f5f3; border: 1px solid #9fd6d1; color: #0b5c58; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+.banner[hidden] { display: none; }
+details.notify { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+details.notify summary { cursor: pointer; font-weight: 600; }
+.notify-body { display: grid; gap: 10px; margin-top: 10px; }
+.notify-body label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }

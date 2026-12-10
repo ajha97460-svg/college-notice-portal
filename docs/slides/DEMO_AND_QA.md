@@ -32,7 +32,7 @@ Every member must answer in their own words. These are starting points.
 **Idea and impact**
 - *What problem does it solve?* Students miss notices spread over WhatsApp, the notice board and word of mouth. One portal keeps everything in one place.
 - *Who uses it?* Staff and teachers publish; students read without logging in.
-- *What would you add with more time?* Email/SMS/push alerts, Nepali language, student accounts and read receipts. (These are not built.)
+- *What would you add with more time?* Email and SMS alerts, Nepali language, student accounts and read receipts. (These are not built. Browser push, the banner, RSS and WhatsApp share ARE built.)
 
 **Code and architecture**
 - *Walk me through publishing a notice.* The page sends the file to `/api/upload`, then the form to `/api/notices`. The server checks the login, validates the fields and saves the row in SQLite. (See diagram 6.)
@@ -60,3 +60,8 @@ Every member must answer in their own words. These are starting points.
 - The repo history must stay as it is; do not rewrite or squash commits.
 - All commits after the cutoff are ignored. Push before the deadline.
 - Submit: repo link, README (with setup steps and the AI disclosure), and the slides.
+
+**Notifications (no login)**
+- *Students have no login, so how do you inform them?* Browser push notifications. A student opens "Get notified", picks category, department and semester, and allows notifications. The browser keeps an anonymous subscription, so no account is needed. When staff publish a matching notice, the server sends a push. Returning visitors also see a "new since your last visit" banner, there is an RSS feed, and each notice has a Share on WhatsApp button for the class groups.
+- *Does it work on phones?* Push needs https:// or localhost. A phone on the local Wi-Fi uses plain http, so it will not work there; demo it on the laptop. A real deployment with HTTPS would work on phones (iPhones need the site added to the home screen).
+- *What did you verify?* The server accepted the push for the matching subscriber and skipped the non-matching one. We did not see the pop-up appear in our automated browser, so show the real pop-up live on your own laptop before the demo and have a fallback story.

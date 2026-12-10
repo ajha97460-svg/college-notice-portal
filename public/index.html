@@ -5,10 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College Notice Board</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="alternate" type="application/rss+xml" title="College notices" href="/feed.xml">
 </head>
 <body>
   <div id="header"></div>
   <main>
+    <div class="banner" id="newBanner" hidden>
+      <span id="newBannerText"></span>
+      <button class="secondary" id="newBannerClose">Dismiss</button>
+    </div>
     <div class="toolbar">
       <input type="search" id="q" placeholder="Search notices..." aria-label="Search notices">
       <select id="department" aria-label="Department"><option value="">All departments</option></select>
@@ -16,6 +21,30 @@
       <select id="month" aria-label="Archive month"><option value="">All dates (archive)</option></select>
       <button class="secondary" id="clear">Clear</button>
     </div>
+    <details class="notify" id="notifyBox">
+      <summary>&#128276; Get notified about new notices (no login needed)</summary>
+      <div class="notify-body">
+        <p class="muted">Choose what you want to hear about. You will get a notification on this device when a matching notice is published.</p>
+        <div class="row">
+          <label>Category
+            <select id="nCategory">
+              <option value="">All categories</option>
+              <option value="exam">Exams</option>
+              <option value="event">Events</option>
+              <option value="general">General</option>
+            </select>
+          </label>
+          <label>Department <select id="nDepartment"><option value="">All departments</option></select></label>
+          <label>Semester <select id="nSemester"><option value="">All semesters</option></select></label>
+        </div>
+        <div class="row">
+          <button id="nOn">Turn on notifications</button>
+          <button class="secondary" id="nOff" hidden>Turn off</button>
+          <a href="/feed.xml">RSS feed</a>
+        </div>
+        <div id="nStatus" class="muted" role="status"></div>
+      </div>
+    </details>
     <div class="tabs" id="tabs">
       <button class="tab active" data-cat="">All</button>
       <button class="tab" data-cat="exam">Exams</button>
@@ -28,6 +57,7 @@
   </main>
   <script type="module">
     import { esc, noticeDate, monthLabel, api, header, targetLabel, isNew, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { pushProblem, currentSubscription, subscribe, unsubscribe } from '/push.js';
     document.getElementById('header').innerHTML = header();
 
     const state = { q: '', category: '', month: '', department: '', semester: '', page: 1 };
@@ -37,6 +67,54 @@
 
     document.getElementById('department').innerHTML += DEPARTMENTS.map(d => `<option>${esc(d)}</option>`).join('');
     document.getElementById('semester').innerHTML += SEMESTERS.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
+    document.getElementById('nDepartment').innerHTML += DEPARTMENTS.map(d => `<option>${esc(d)}</option>`).join('');
+    document.getElementById('nSemester').innerHTML += SEMESTERS.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
+
+    // ---- "new since your last visit" banner ----
+    const LAST_KEY = 'lastVisit';
+    const sqlNow = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+    async function showWhatsNew() {
+      const last = localStorage.getItem(LAST_KEY);
+      localStorage.setItem(LAST_KEY, sqlNow());
+      if (!last) return; // first visit: nothing to compare with
+      try {
+        const r = await api('/api/notices?limit=1&since=' + encodeURIComponent(last));
+        if (r.total > 0) {
+          document.getElementById('newBannerText').textContent =
+            `${r.total} new notice${r.total === 1 ? '' : 's'} since your last visit.`;
+          document.getElementById('newBanner').hidden = false;
+        }
+      } catch { /* the list shows any error */ }
+    }
+    document.getElementById('newBannerClose').addEventListener('click', () => { document.getElementById('newBanner').hidden = true; });
+
+    // ---- notifications panel ----
+    const nOn = document.getElementById('nOn'), nOff = document.getElementById('nOff'), nStatus = document.getElementById('nStatus');
+    async function refreshNotify() {
+      const problem = pushProblem();
+      const sub = await currentSubscription();
+      nOff.hidden = !sub;
+      nOn.textContent = sub ? 'Update my choices' : 'Turn on notifications';
+      nOn.disabled = !!problem && !sub;
+      nStatus.textContent = sub ? 'Notifications are ON for this device.' : problem;
+    }
+    nOn.addEventListener('click', async () => {
+      nOn.disabled = true; nStatus.textContent = 'Working...';
+      try {
+        await subscribe({
+          category: document.getElementById('nCategory').value,
+          department: document.getElementById('nDepartment').value,
+          semester: document.getElementById('nSemester').value,
+        });
+        nStatus.textContent = 'Done. You will be notified about matching notices.';
+      } catch (e) { nStatus.textContent = e.message; }
+      nOn.disabled = false; refreshNotify().then(() => {});
+    });
+    nOff.addEventListener('click', async () => {
+      await unsubscribe(); nStatus.textContent = 'Notifications are off.'; refreshNotify();
+    });
+    refreshNotify();
+    showWhatsNew();
 
     async function load() {
       list.innerHTML = '<div class="empty">Loading notices...</div>';

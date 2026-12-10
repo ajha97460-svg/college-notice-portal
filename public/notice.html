@@ -42,10 +42,16 @@
           <div class="row no-print" style="margin-top:16px">
             <button class="secondary" id="copy">Copy link</button>
             <button class="secondary" id="print">Print</button>
+            <button class="secondary" id="wa">Share on WhatsApp</button>
             <span id="copied" class="muted"></span>
           </div>
         </div>`;
       document.getElementById('print').addEventListener('click', () => window.print());
+      document.getElementById('wa').addEventListener('click', () => {
+        const short = n.body.length > 200 ? n.body.slice(0, 200) + '...' : n.body;
+        const msg = `${n.is_important ? '*IMPORTANT* ' : ''}*${n.title}*\n${short}\n${location.href}`;
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      });
       document.getElementById('copy').addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(location.href); document.getElementById('copied').textContent = 'Link copied!'; }
         catch { document.getElementById('copied').textContent = 'Copy failed - copy the address bar instead.'; }

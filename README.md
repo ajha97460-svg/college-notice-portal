@@ -15,6 +15,7 @@ A centralized college notice website. Authorized admins publish notices; student
 - Targeting by department and semester, optional expiry date (hidden from students after it)
 - 'New' badge for recent notices a student has not opened, view counts for admins
 - Pagination, loading and error messages, mobile-friendly layout
+- Notifications without any login: browser push notifications (students choose category, department and semester), a "new since your last visit" banner, an RSS feed at /feed.xml, and a Share on WhatsApp button
 - Login rate limit (5 failed attempts locks the IP for 10 minutes)
 
 ## Setup and run
@@ -34,6 +35,7 @@ otices.db (neither is committed to git).
 
 ## Third-party libraries
 - express: web server and routing
+- web-push: sends browser push notifications (VAPID keys are generated on first start and saved in vapid.json, which is not committed)
 
 ## Diagrams
 Use case, DFD (level 0 and 1), ER, class, sequence, activity and architecture diagrams are in [docs/DIAGRAMS.md](docs/DIAGRAMS.md).
@@ -58,7 +60,8 @@ AI tool used: Claude (via the YourQuantix assistant). Every AI-assisted part was
 | Research on improvements | Web research on notice board features | (no code) |
 | File attachments, notice date, staff roles | Drafted code, API tests and a browser test script; team to review | server.js, db.js, public/admin.html, public/notice.html, test/api.test.js |
 | System diagrams | Drafted the diagram sources (Mermaid) and rendered images; team to review against the code | docs/DIAGRAMS.md, docs/diagrams/* |
+| Notifications (push, banner, RSS, WhatsApp share) and phone-layout check | Drafted code, tests and browser test scripts; team to review | push.js, match.js, public/sw.js, public/push.js, server.js, test/push.test.js |
 | Pitch slides, demo script, Q&A prep | Drafted the slide deck and speaking notes; team to review and adapt | docs/slides/* |
 
 ## What we would improve
-- Email or push notifications, file attachments, multiple admin roles
+- Email and SMS alerts, Nepali/English language switch, student accounts with read receipts, PostgreSQL for large colleges
