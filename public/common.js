@@ -104,11 +104,13 @@ export function clearStudent() {
 
 export function header(active) {
   const name = studentToken() ? localStorage.getItem('studentName') : '';
+  // Visitors and students do not see a staff link. Staff who are logged in get a "Dashboard" link instead.
+  const staffIn = !!localStorage.getItem('adminToken') || active === 'admin';
   const theme = localStorage.getItem('theme') || 'emerald';
   const options = THEMES.map(([id, label]) => `<option value="${id}"${id === theme ? ' selected' : ''}>${label}</option>`).join('');
   return `<header><div class="bar">
     <a class="brand" href="/">${logoSvg(30)}<span>College Notice Board</span></a>
-    <nav><a href="/">Notices</a><a href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a><a href="/admin.html">${active === 'admin' ? 'Admin' : 'Staff'}</a>
+    <nav><a href="/">Notices</a><a href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a>${staffIn ? '<a href="/admin.html">Dashboard</a>' : ''}
       <select id="themePicker" aria-label="Theme">${options}</select></nav>
   </div></header>`;
 }
@@ -155,5 +157,5 @@ export function logoSvg(size = 32) {
 // ---- footer on every page ----
 if (typeof document !== 'undefined' && !document.querySelector('footer.site')) {
   document.body.insertAdjacentHTML('beforeend',
-    `<footer class="site no-print">College Notice &amp; Announcement Portal &middot; <a href="/feed.xml">RSS feed</a> &middot; IT Fest Hackathon 2026</footer>`);
+    `<footer class="site no-print">College Notice &amp; Announcement Portal &middot; <a href="/feed.xml">RSS feed</a> &middot; <a href="/admin.html">Staff login</a> &middot; IT Fest Hackathon 2026</footer>`);
 }
