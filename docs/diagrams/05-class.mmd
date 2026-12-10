@@ -1,0 +1,64 @@
+﻿classDiagram
+  class Account {
+    +int id
+    +string username
+    +string passwordHash
+    +string role
+    +verifyPassword(password) bool
+  }
+  class Session {
+    +string token
+    +int accountId
+    +string username
+    +string role
+  }
+  class Notice {
+    +int id
+    +string title
+    +string body
+    +string category
+    +bool isImportant
+    +string link
+    +date noticeDate
+    +date expiresAt
+    +string department
+    +int semester
+    +string attachment
+    +string attachmentName
+    +int views
+    +string createdBy
+    +datetime createdAt
+  }
+  class AuthService {
+    +login(username, password) Session
+    +logout(token)
+    +requireAuth()
+    +requireAdmin()
+    +canModify(user, notice) bool
+    -rateLimit(ip)
+  }
+  class NoticeService {
+    +list(filters, page) NoticePage
+    +get(id) Notice
+    +create(data, user) Notice
+    +update(id, data, user)
+    +delete(id, user)
+    +archive() MonthCounts
+    -validate(data)
+  }
+  class UploadService {
+    +upload(file) StoredFile
+    -detectType(bytes) string
+  }
+  class AccountService {
+    +listAccounts() Account[]
+    +createAccount(data) Account
+    +deleteAccount(id)
+  }
+  Account "1" --> "0..*" Session : logs in
+  Account "1" --> "0..*" Notice : publishes
+  AuthService ..> Account
+  AuthService ..> Session
+  NoticeService ..> Notice
+  NoticeService ..> UploadService : uses attachment
+  AccountService ..> Account

@@ -1,0 +1,23 @@
+﻿flowchart LR
+  subgraph Client["Client: browser on phone or laptop"]
+    pages["HTML, CSS and JavaScript pages<br/>index.html, notice.html, admin.html"]
+  end
+  subgraph Server["Server: Node.js with Express (server.js)"]
+    mw["Middleware<br/>JSON parser, request log, static files"]
+    auth["Auth routes<br/>login, logout, me, rate limit"]
+    notices["Notice routes<br/>list, search, archive, details, create, edit, delete"]
+    staff["Account routes<br/>list, create, delete (admin only)"]
+    upload["Upload route<br/>PDF, PNG, JPG, WebP, max 5 MB"]
+  end
+  subgraph Data["Data on the local PC"]
+    db[("SQLite database<br/>notices.db via node:sqlite")]
+    files[["uploads folder"]]
+  end
+  pages -- "HTTP and JSON (fetch)" --> mw
+  mw --> auth & notices & staff & upload
+  auth --> db
+  notices --> db
+  staff --> db
+  upload --> files
+  notices -. "attachment name" .-> files
+  mw -- "serves /uploads and pages" --> pages

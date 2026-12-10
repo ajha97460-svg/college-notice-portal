@@ -35,6 +35,9 @@ otices.db (neither is committed to git).
 ## Third-party libraries
 - express: web server and routing
 
+## Diagrams
+Use case, DFD (level 0 and 1), ER, class, sequence, activity and architecture diagrams are in [docs/DIAGRAMS.md](docs/DIAGRAMS.md).
+
 ## Team and ownership
 | Member | Part owned |
 |---|---|
@@ -51,6 +54,7 @@ AI tool used: Claude (via the YourQuantix assistant). Every AI-assisted part was
 | Expiry, targeting, pagination, rate limit, view counts | Drafted code and API tests; team to review | server.js, db.js, test/api.test.js |
 | Research on improvements | Web research on notice board features | (no code) |
 | File attachments, notice date, staff roles | Drafted code, API tests and a browser test script; team to review | server.js, db.js, public/admin.html, public/notice.html, test/api.test.js |
+| System diagrams | Drafted the diagram sources (Mermaid) and rendered images; team to review against the code | docs/DIAGRAMS.md, docs/diagrams/* |
 
 ## What we would improve
 - Email or push notifications, file attachments, multiple admin roles

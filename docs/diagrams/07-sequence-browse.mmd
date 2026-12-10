@@ -1,0 +1,22 @@
+﻿sequenceDiagram
+  actor Student
+  participant Page as index.html and notice.html
+  participant API as Express server
+  participant DB as SQLite notices.db
+  Student->>Page: Open home page
+  Page->>API: GET /api/notices and GET /api/archive
+  API->>DB: SELECT non-expired notices, important first, 8 per page
+  DB-->>API: rows
+  API-->>Page: items, total, pages
+  Page-->>Student: Notice cards (Important and New badges)
+  Student->>Page: Type a keyword or pick a category, department, semester or month
+  Page->>API: GET /api/notices?q=...&category=...&month=...
+  API->>DB: SELECT with filters
+  DB-->>API: matching rows
+  API-->>Page: filtered list
+  Student->>Page: Click a notice
+  Page->>API: GET /api/notices/:id
+  API->>DB: SELECT notice and add 1 to views
+  DB-->>API: notice
+  API-->>Page: full notice
+  Page-->>Student: Details, attachment preview or download

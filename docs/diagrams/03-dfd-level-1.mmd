@@ -1,0 +1,26 @@
+﻿flowchart TB
+  student(["Student / Visitor"])
+  staff(["Staff / Teacher / Admin"])
+  p1(("1.0<br/>Authenticate<br/>user"))
+  p2(("2.0<br/>Manage<br/>notices"))
+  p3(("3.0<br/>Manage<br/>attachments"))
+  p4(("4.0<br/>Browse and<br/>search notices"))
+  p5(("5.0<br/>Manage staff<br/>accounts"))
+  d1[("D1 Notices")]
+  d2[("D2 Accounts")]
+  d3[("D3 Uploaded files")]
+  staff -- "username, password" --> p1
+  p1 -- "token, role" --> staff
+  d2 -- "stored password hash, role" --> p1
+  staff -- "notice form" --> p2
+  p2 -- "validated notice" --> d1
+  p2 -- "success or error" --> staff
+  staff -- "PDF or image" --> p3
+  p3 -- "checked file" --> d3
+  p3 -- "file name" --> p2
+  staff -- "new account, role" --> p5
+  p5 -- "account record" --> d2
+  student -- "keyword, category, department, semester, month" --> p4
+  d1 -- "matching notices, details" --> p4
+  d3 -- "attachment" --> p4
+  p4 -- "notice list, details, attachment" --> student

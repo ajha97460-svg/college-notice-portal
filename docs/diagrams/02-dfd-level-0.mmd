@@ -1,0 +1,8 @@
+﻿flowchart LR
+  student(["Student / Visitor"])
+  staff(["Staff / Teacher / Admin"])
+  system(("0<br/>College Notice<br/>Portal"))
+  student -- "search text, filters, notice request" --> system
+  system -- "notice list, notice details, attachment" --> student
+  staff -- "login details, notice form, attachment file, account details" --> system
+  system -- "login result, notice list, confirmation or error" --> staff

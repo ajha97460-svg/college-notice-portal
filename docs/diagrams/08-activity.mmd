@@ -1,0 +1,22 @@
+﻿flowchart TD
+  start([Start]) --> login[Staff opens admin page and enters login details]
+  login --> valid{Login correct?}
+  valid -- No --> locked{5 failed attempts?}
+  locked -- Yes --> wait[Locked for 10 minutes] --> stop1([End])
+  locked -- No --> login
+  valid -- Yes --> form[Fill notice form: title, details, category]
+  form --> opt[Optional: important, notice date, department, semester, expiry, link]
+  opt --> file{Attach a file?}
+  file -- Yes --> upload[Upload file]
+  upload --> typeok{PDF, PNG, JPG or WebP, 5 MB or less?}
+  typeok -- No --> err1[Show error] --> file
+  typeok -- Yes --> fields
+  file -- No --> fields{Fields valid?}
+  fields -- No --> err2[Show error] --> form
+  fields -- Yes --> save[(Save notice in database)]
+  save --> show[Notice appears on the student page]
+  show --> student[Student searches, filters or browses the archive]
+  student --> open[Student opens the notice details]
+  open --> expired{Past expiry date?}
+  expired -- Yes --> hide[Hidden from students, still visible to staff] --> stop2([End])
+  expired -- No --> read[Student reads notice and views or downloads attachment] --> stop3([End])

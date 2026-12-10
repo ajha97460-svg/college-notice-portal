@@ -1,0 +1,22 @@
+﻿sequenceDiagram
+  actor Staff
+  participant Page as admin.html
+  participant API as Express server
+  participant FS as uploads folder
+  participant DB as SQLite notices.db
+  Staff->>Page: Open admin page, enter username and password
+  Page->>API: POST /api/login
+  API->>DB: find account, verify password hash
+  DB-->>API: account and role
+  API-->>Page: token, username, role
+  Staff->>Page: Fill notice form and choose a file, click Publish
+  Page->>API: POST /api/upload (file bytes, token)
+  API->>API: check login, size and file type by content
+  API->>FS: save file with a random name
+  API-->>Page: stored file name
+  Page->>API: POST /api/notices (form data and file name, token)
+  API->>API: check login and validate fields
+  API->>DB: INSERT notice (created_by = username)
+  DB-->>API: new notice id
+  API-->>Page: 201 Created
+  Page-->>Staff: Form cleared, notice appears in the list

@@ -1,0 +1,28 @@
+﻿flowchart LR
+  student(["Student / Visitor"])
+  staff(["Staff / Teacher"])
+  admin(["Admin"])
+  subgraph System["College Notice and Announcement Portal"]
+    uc1(["View latest notices"])
+    uc2(["Search notices by keyword"])
+    uc3(["Filter by category, department, semester"])
+    uc4(["Browse date-wise archive"])
+    uc5(["Open notice details"])
+    uc6(["View or download attachment"])
+    uc7(["Copy link or print notice"])
+    uc8(["Log in"])
+    uc9(["Publish notice"])
+    uc10(["Upload PDF or image"])
+    uc11(["Mark notice important"])
+    uc12(["Edit or delete own notice"])
+    uc13(["Edit or delete any notice"])
+    uc14(["Manage staff accounts"])
+  end
+  student --- uc1 & uc2 & uc3 & uc4 & uc5 & uc6 & uc7
+  staff --- uc8 & uc9 & uc12
+  admin --- uc8 & uc13 & uc14
+  uc9 -. include .-> uc8
+  uc9 -. extend .-> uc10
+  uc9 -. extend .-> uc11
+  uc5 -. extend .-> uc6
+  admin -. is a staff member .-> staff
