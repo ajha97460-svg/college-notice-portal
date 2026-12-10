@@ -109,7 +109,7 @@ export function header(active) {
   const theme = localStorage.getItem('theme') || 'executive';
   const options = THEMES.map(([id, label]) => `<option value="${id}"${id === theme ? ' selected' : ''}>${label}</option>`).join('');
   return `<header id="siteHeader"><div class="bar">
-    <a class="brand" href="/">${logoSvg(34)}<span>College Notice Board</span></a>
+    <a class="brand" href="/" aria-label="College Notice Board - home"><img class="brand-logo" src="/logo.png" alt="College Notice Board" width="93" height="64"></a>
     <nav><a class="nav-link" href="/">Notices</a>${staffIn ? '<a class="nav-link" href="/admin.html">Dashboard</a>' : ''}
       <select id="themePicker" aria-label="Theme">${options}</select>
       <a class="nav-cta" href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a></nav>
@@ -168,18 +168,10 @@ if (window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference
   });
 }
 
-// ---- logo: a notice board with a pinned "new" dot. Drawn here, so no image files or licences. ----
-export function logoSvg(size = 32) {
-  return `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="College Notice Board logo">
-    <rect x="6" y="10" width="52" height="44" rx="9" fill="currentColor" opacity=".2"/>
-    <rect x="6" y="10" width="52" height="44" rx="9" fill="none" stroke="currentColor" stroke-width="3.5"/>
-    <rect x="15" y="21" width="20" height="4" rx="2" fill="currentColor"/>
-    <rect x="15" y="29" width="34" height="3.4" rx="1.7" fill="currentColor" opacity=".85"/>
-    <rect x="15" y="36" width="30" height="3.4" rx="1.7" fill="currentColor" opacity=".85"/>
-    <rect x="15" y="43" width="18" height="3.4" rx="1.7" fill="currentColor" opacity=".85"/>
-    <circle cx="48" cy="15" r="8" fill="#ffd166"/>
-    <circle cx="48" cy="15" r="3" fill="#b7791f"/>
-  </svg>`;
+// ---- logo: the College Notice Board emblem (public/logo.png, transparent background). Used everywhere. ----
+export function logoImg(height = 56) {
+  const width = Math.round(height * 350 / 240); // the image is 350 x 240
+  return `<img class="logo" src="/logo.png" alt="College Notice Board logo" width="${width}" height="${height}">`;
 }
 
 // ---- category icons (drawn here, no icon files): exam = document, event = calendar, general = megaphone ----
@@ -198,7 +190,7 @@ if (typeof document !== 'undefined' && !document.querySelector('footer.site')) {
     <footer class="site no-print">
       <div class="foot-grid">
         <div class="foot-brand">
-          <div class="foot-logo">${logoSvg(40)}<strong>College Notice Board</strong></div>
+          <div class="foot-logo">${logoImg(96)}</div>
           <p>One place for every exam date, event and announcement, so no student misses what matters.</p>
         </div>
         <div><h4>Explore</h4><a href="/">All notices</a><a href="/student.html">Student login</a><a href="/feed.xml">RSS feed</a></div>

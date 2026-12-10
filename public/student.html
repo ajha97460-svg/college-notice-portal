@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Student account - College Notice Board</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -63,8 +64,8 @@
     </section>
   </main>
   <script type="module">
-    import { esc, api, header, logoSvg, saveStudent, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
-    document.getElementById('authLogo').innerHTML = logoSvg(68);
+    import { esc, api, header, logoImg, saveStudent, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
+    document.getElementById('authLogo').innerHTML = logoImg(112);
     document.getElementById('header').innerHTML = header();
 
     const guest = document.getElementById('guestView'), member = document.getElementById('memberView');

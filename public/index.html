@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College Notice Board - every exam date, event and announcement in one place</title>
   <meta name="description" content="One place for every college notice: exams, events and announcements, with search, categories, an archive and notifications.">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <script src="/theme.js"></script>
   <link rel="preload" href="/vendor/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
@@ -111,7 +112,7 @@
   </main>
 
   <script type="module">
-    import { esc, noticeDate, monthLabel, api, header, logoSvg, catIcon, countUp, watchReveals, targetLabel, isNew, isExpired, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { esc, noticeDate, monthLabel, api, header, logoImg, catIcon, countUp, watchReveals, targetLabel, isNew, isExpired, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
     import { pushProblem, currentSubscription, subscribe, unsubscribe } from '/push.js';
     document.getElementById('header').innerHTML = header();
 
@@ -258,7 +259,7 @@
     });
 
     // ---- hero: search box, notify button, live numbers ----
-    document.getElementById('heroLogo').innerHTML = logoSvg(120);
+    document.getElementById('heroLogo').innerHTML = logoImg(190);
     document.getElementById('heroSearchForm').addEventListener('submit', e => {
       e.preventDefault();
       setQuery(document.getElementById('heroQ').value);

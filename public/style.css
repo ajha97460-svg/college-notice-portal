@@ -77,7 +77,7 @@ html[data-theme="midnight"] {
 }
 
 /* ---------- 3. Base ---------- */
-:root { --hdr: 68px; --radius: 20px; --gloss: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 60%); }
+:root { --hdr: 84px; --radius: 20px; --gloss: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 60%); }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 90px; }
 body { margin: 0; font-family: "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
@@ -135,7 +135,7 @@ body.home header:not(.scrolled) { background: transparent; -webkit-backdrop-filt
 header .bar { max-width: 1180px; height: 100%; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 header a { color: var(--header-text); text-decoration: none; }
 .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; white-space: nowrap; }
-.logo { flex: none; display: block; }
+.logo { flex: none; display: block; height: auto; }
 header nav { display: flex; align-items: center; gap: 6px; }
 .nav-link { padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: .95rem; transition: background .15s; }
 .nav-link:hover { background: rgba(255, 255, 255, .16); }
@@ -148,7 +148,8 @@ header nav { display: flex; align-items: center; gap: 6px; }
 footer.site { margin-top: 70px; color: rgba(255, 255, 255, .78);
   background: radial-gradient(60% 120% at 90% 0%, color-mix(in srgb, var(--primary) 40%, transparent), transparent 70%), color-mix(in srgb, var(--header-bg) 82%, #000); }
 .foot-grid { max-width: 1180px; margin: 0 auto; padding: 54px 24px 30px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 36px; }
-.foot-logo { display: flex; align-items: center; gap: 12px; color: #fff; font-size: 1.1rem; margin-bottom: 12px; }
+.foot-logo { margin-bottom: 14px; }
+.foot-logo .logo { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .4)); }
 .foot-brand p { margin: 0; max-width: 34ch; font-size: .95rem; }
 footer.site h4 { color: #fff; font-size: .95rem; margin-bottom: 12px; letter-spacing: .02em; }
 footer.site a, footer.site span { display: block; color: rgba(255, 255, 255, .78); text-decoration: none; font-size: .94rem; margin-bottom: 8px; }
@@ -191,7 +192,7 @@ footer.site a:hover { color: #fff; text-decoration: underline; }
 /* 3D notice board (three.js) - the flat logo shows until/unless the 3D scene starts */
 .hero-3d { position: relative; height: 400px; display: flex; align-items: center; justify-content: center; }
 .hero-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero-3d .hero-logo { color: var(--header-text); filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .35)); }
+.hero-3d .hero-logo { filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .4)); }
 .hero-3d.on .hero-logo { display: none; }
 
 /* ticker of important notices, floating over the bottom edge of the hero */
@@ -324,8 +325,8 @@ form.panel { display: grid; gap: 14px; margin-bottom: 22px; padding: 22px; borde
 #guestView, #loginView { max-width: 480px; margin: 22px auto 0; }
 #guestView h2, #loginView h2, #guestView > p { text-align: center; }
 #guestView > p { margin: 8px 0 18px; }
-.auth-logo { display: flex; justify-content: center; margin-bottom: 8px; color: var(--primary); }
-.auth-logo svg { animation: float 4.5s ease-in-out infinite; filter: drop-shadow(0 14px 16px color-mix(in srgb, var(--primary) 35%, transparent)); }
+.auth-logo { display: flex; justify-content: center; margin-bottom: 8px; }
+.auth-logo .logo { animation: float 4.5s ease-in-out infinite; filter: drop-shadow(0 14px 14px rgba(15, 31, 69, .3)); }
 @keyframes float { 50% { transform: translateY(-8px) rotate(-2deg); } }
 #guestView form.panel, #loginView form.panel { box-shadow: var(--shadow-hover); }
 #guestView .tabs { justify-content: center; margin-bottom: 14px; }
@@ -345,13 +346,12 @@ form.panel { display: grid; gap: 14px; margin-bottom: 22px; padding: 22px; borde
   .foot-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
-  :root { --hdr: 62px; }
+  :root { --hdr: 68px; }
   main { padding: 20px 16px 4px; }
   header .bar { padding: 0 14px; gap: 8px; }
-  .brand { font-size: .95rem; gap: 7px; min-width: 0; }
-  .brand span { overflow: hidden; text-overflow: ellipsis; }
+  .brand { min-width: 0; }
   header nav { gap: 6px; flex: none; }
-  .brand .logo { width: 28px; height: 28px; }
+  .brand-logo { height: 50px; }
   .nav-link { display: none; }
   .nav-cta { padding: 8px 12px; margin-left: 0; font-size: .82rem; white-space: nowrap; }
   #themePicker { max-width: 84px; padding: 6px 6px; font-size: .78rem; }
@@ -389,3 +389,7 @@ html[data-theme="midnight"] .error, html[data-theme="midnight"] .empty.error { c
 /* headings inside dark areas keep their light colour */
 .hero2 h1, .hero2 h2, .hero2 h3, footer.site h1, footer.site h2, footer.site h3, footer.site h4 { color: #fff; }
 .hero2 h1 { color: var(--header-text); }
+
+/* header logo (image): sits on the glass header with a soft shadow so it reads on any theme */
+.brand-logo { display: block; height: 64px; width: auto; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .35)); transition: transform .2s ease; }
+.brand:hover .brand-logo { transform: scale(1.04) rotate(-1deg); }

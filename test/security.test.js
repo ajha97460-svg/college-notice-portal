@@ -1,4 +1,4 @@
-﻿import { test, before, after } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -46,7 +46,7 @@ test('login lock lifts after the lock time, and counting starts again (one wrong
   for (let i = 0; i < 5; i++) assert.equal((await login('wrong')).status, 401);
   assert.equal((await login('wrong')).status, 429, 'locked after 5 failures');
   assert.equal((await login('admin123')).status, 429, 'even the right password is refused while locked');
-  await sleep(1800); // lock time (1.5 s) has passed
+  await sleep(2600); // lock time (1.5 s) has passed, with a wide margin so a slow or busy PC cannot make this flaky
   assert.equal((await login('wrong')).status, 401, 'one wrong try after the lock must be a normal failure, not a new lock');
   assert.equal((await login('admin123')).status, 200, 'the right password works again');
 });

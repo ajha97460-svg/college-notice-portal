@@ -1,4 +1,4 @@
-﻿import { test, before, after } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -229,9 +229,12 @@ test('the 3D library and the favicon are served locally', async () => {
   assert.equal(lib.status, 200);
   assert.match(lib.headers.get('content-type'), /javascript/);
   assert.equal((await fetch(`${base}/vendor/three/three.core.js`)).status, 200, 'the module imports three.core.js');
-  const icon = await fetch(`${base}/favicon.svg`);
-  assert.equal(icon.status, 200);
-  assert.match(icon.headers.get('content-type'), /svg/);
+  // the logo and the icons made from it
+  for (const file of ['logo.png', 'favicon.png', 'apple-touch-icon.png']) {
+    const res = await fetch(`${base}/${file}`);
+    assert.equal(res.status, 200, file);
+    assert.match(res.headers.get('content-type'), /png/, file);
+  }
 });
 
 test('the page font is served locally', async () => {
