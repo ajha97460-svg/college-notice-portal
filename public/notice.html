@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notice details</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main>
+    <p><a href="/">&larr; Back to all notices</a></p>
+    <div id="detail"></div>
+  </main>
+  <script type="module">
+    import { esc, fmtDate, api, header } from '/common.js';
+    document.getElementById('header').innerHTML = header();
+    const box = document.getElementById('detail');
+    const id = new URLSearchParams(location.search).get('id');
+    try {
+      const n = await api('/api/notices/' + encodeURIComponent(id));
+      document.title = n.title;
+      box.innerHTML = `
+        <div class="detail ${n.is_important ? 'important' : ''}">
+          <div class="meta">
+            <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
+            ${n.is_important ? '<span class="badge important">Important</span>' : ''}
+            <span>Published ${fmtDate(n.created_at)}</span>
+          </div>
+          <h1>${esc(n.title)}</h1>
+          <div class="body">${esc(n.body)}</div>
+          ${n.link ? `<p><a href="${esc(n.link)}" target="_blank" rel="noopener">Open related link</a></p>` : ''}
+        </div>`;
+    } catch (e) {
+      box.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    }
+  </script>
+</body>
+</html>

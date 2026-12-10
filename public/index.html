@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>College Notice Board</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search notices...">
+      <select id="month"><option value="">All dates (archive)</option></select>
+      <button class="secondary" id="clear">Clear</button>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-cat="">All</button>
+      <button class="tab" data-cat="exam">Exams</button>
+      <button class="tab" data-cat="event">Events</button>
+      <button class="tab" data-cat="general">General</button>
+    </div>
+    <div id="list"></div>
+  </main>
+  <script type="module">
+    import { esc, fmtDate, monthLabel, api, header } from '/common.js';
+    document.getElementById('header').innerHTML = header();
+
+    const state = { q: '', category: '', month: '' };
+    const list = document.getElementById('list');
+
+    async function load() {
+      const params = new URLSearchParams();
+      for (const [k, v] of Object.entries(state)) if (v) params.set(k, v);
+      const notices = await api('/api/notices?' + params);
+      if (!notices.length) { list.innerHTML = '<div class="empty">No notices found.</div>'; return; }
+      list.innerHTML = notices.map(n => `
+        <a class="card ${n.is_important ? 'important' : ''}" href="/notice.html?id=${n.id}">
+          <div class="meta">
+            <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
+            ${n.is_important ? '<span class="badge important">Important</span>' : ''}
+            <span>${fmtDate(n.created_at)}</span>
+          </div>
+          <h3>${esc(n.title)}</h3>
+          <p>${esc(n.body.length > 140 ? n.body.slice(0, 140) + '...' : n.body)}</p>
+        </a>`).join('');
+    }
+
+    async function loadArchive() {
+      const months = await api('/api/archive');
+      const sel = document.getElementById('month');
+      sel.innerHTML = '<option value="">All dates (archive)</option>' +
+        months.map(m => `<option value="${m.month}">${monthLabel(m.month)} (${m.count})</option>`).join('');
+    }
+
+    let timer;
+    document.getElementById('q').addEventListener('input', e => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { state.q = e.target.value.trim(); load(); }, 250);
+    });
+    document.getElementById('month').addEventListener('change', e => { state.month = e.target.value; load(); });
+    document.getElementById('tabs').addEventListener('click', e => {
+      const btn = e.target.closest('.tab'); if (!btn) return;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active'); state.category = btn.dataset.cat; load();
+    });
+    document.getElementById('clear').addEventListener('click', () => {
+      state.q = state.category = state.month = '';
+      document.getElementById('q').value = ''; document.getElementById('month').value = '';
+      document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
+      load();
+    });
+
+    loadArchive(); load();
+  </script>
+</body>
+</html>
