@@ -59,3 +59,8 @@ test('sessions expire', async () => {
   assert.equal((await call('/api/notices', { method: 'POST', body: { title: 't', body: 'b', category: 'general' }, admin: token })).status, 401);
 });
 
+
+test('the server does not announce Express in its headers', async () => {
+  const res = await fetch(`${base}/api/archive`);
+  assert.equal(res.headers.get('x-powered-by'), null);
+});

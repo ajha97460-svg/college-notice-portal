@@ -3,12 +3,12 @@
 ## Before you go on stage (5 minutes)
 - [ ] Laptop charged, charger plugged in, Wi-Fi not needed (the app runs locally).
 - [ ] Terminal 1: `npm run seed` then `npm start`. Keep the terminal visible so the API request log shows.
-- [ ] Browser tabs open: http://localhost:3000 (student), http://localhost:3000/admin.html (staff).
+- [ ] Browser tabs open: http://localhost:3000 (student, the 3D home page), http://localhost:3000/admin.html (staff).
 - [ ] VS Code open with `db.js`, `server.js` and `notices.db` (SQLite viewer) in tabs.
 - [ ] A small PDF or PNG ready on the desktop for the attachment demo.
 - [ ] A screen recording of the full demo as a backup, in case the live demo fails.
 - [ ] Logged out of the admin page, so you can show the login.
-- [ ] Slides open in presentation mode. Run `npm test` once and note the real pass count; update slide 10 if it differs.
+- [ ] Slides open in presentation mode. Run `npm test` once and note the real pass count; update slide 11 if it differs.
 
 ## 5-minute demo script
 | Time | Who | What to do and say |
@@ -20,9 +20,9 @@
 | 2:00 | Speaker 3 | Open the student page: the new notice is on top, yellow, with a New badge. |
 | 2:30 | Speaker 3 | Search a keyword, click the Exams tab, pick a month in the archive. |
 | 3:15 | Speaker 3 | Open the details page: text, date, attachment preview, copy link. |
-| 3:45 | Speaker 4 | Slides 7-8: architecture and data model, 30 seconds. Show `notices.db` if time. |
-| 4:15 | Speaker 4 | Slide 9-11: roles, tests, and honest AI disclosure. |
-| 4:45 | Speaker 1 | Slide 12-13: impact and next steps. Stop at 5:00. |
+| 3:45 | Speaker 4 | Slides 9-10: architecture, then data and security, 30 seconds. Show `notices.db` if time. |
+| 4:15 | Speaker 4 | Slides 11-12: tests, then the honest AI disclosure. |
+| 4:45 | Speaker 1 | Slides 13-14: limits, next steps and thank you. Stop at 5:00. |
 
 Rehearse this twice with a timer. The clock is strict: 5 minutes, then 3 minutes of questions.
 

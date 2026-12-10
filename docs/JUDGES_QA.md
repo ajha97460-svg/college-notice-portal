@@ -10,7 +10,7 @@ How to use this file
 
 Quick facts to remember
 - Stack: Node.js + Express 5, built-in SQLite (`node:sqlite`), plain HTML/CSS/JavaScript, three.js for the 3D hero, web-push for notifications.
-- Size: 26 server routes, 5 tables, 45 automated tests, 6 colour themes, about 2,000 lines of frontend and 780 of backend.
+- Size: 26 server routes, 5 tables, 48 automated tests, 6 colour themes, about 2,000 lines of frontend and 780 of backend.
 - Roles: visitor, student, staff (teacher), and exactly one admin.
 - Demo logins: admin / admin123, teacher / teacher123, student BCA-001 / student123.
 
@@ -87,7 +87,7 @@ For the 3D hero. It is a standard, MIT-licensed library. We serve it from our ow
 No. The orbiting cards are your real latest notices, drawn from live data, and clicking one opens it. It also falls back to the logo on devices without WebGL.
 
 **C7. What is the folder structure?**
-`server.js`, `db.js`, `push.js`, `match.js`, `seed.js` for the backend; `public/` for the pages, scripts and styles; `test/` for the 45 tests; `docs/` for diagrams, slides and the report.
+`server.js`, `db.js`, `push.js`, `match.js`, `seed.js` for the backend; `public/` for the pages, scripts and styles; `test/` for the 48 tests; `docs/` for diagrams, slides and the report.
 
 **C8. Which libraries did you use and why?**
 express (server), web-push (browser push), three (3D), and the Plus Jakarta Sans font package. Everything else is built into Node: `node:sqlite`, `node:crypto`, `node:test`. All are listed in the README.
@@ -270,13 +270,13 @@ They need outside accounts and credentials, so we kept to what works without a l
 ## I. Testing and quality
 
 **I1. How did you test?**
-45 automated API tests (`npm test`) covering login, roles, validation, uploads, search, filters, archive, expiry, targeting, pagination, students, read tracking, push, security and session expiry. We also checked all pages in a real browser on desktop and phone size, and ran a fresh clone of the GitHub repo.
+48 automated API tests (`npm test`) covering login, roles, validation, uploads, search, filters, archive, expiry, targeting, pagination, students, read tracking, push, security and session expiry. We also checked all pages in a real browser on desktop and phone size, and ran a fresh clone of the GitHub repo.
 
 **I2. Show me the tests pass.**
-Run `npm test`. Expected: 45 pass, 0 fail.
+Run `npm test`. Expected: 48 pass, 0 fail.
 
 **I3. Are the browser checks in the repository?**
-No. They were throwaway scripts using puppeteer-core and Chrome. The README says so. The 45 API tests are in the repository.
+No. They were throwaway scripts using puppeteer-core and Chrome. The README says so. The 48 API tests are in the repository.
 
 **I4. What bugs did testing find?**
 Real ones: a login lock that locked again right after it expired; sessions that never expired; impossible dates like 2026-13-45 accepted; search symbols acting as wildcards; dashboard data reappearing after logout; and a hero headline that became invisible in a dark theme.
@@ -319,7 +319,7 @@ express, web-push, three.js and a font package, all listed in the README. The co
 A public GitHub link with full history, a README with setup steps and an AI disclosure, and slides. It also has a report, diagrams and tests.
 
 **J9. Can I run your project from the repository?**
-Yes. `npm install`, `npm run seed`, `npm start`, then open http://localhost:3000. We tested this from a fresh clone and all 45 tests passed.
+Yes. `npm install`, `npm run seed`, `npm start`, then open http://localhost:3000. We tested this from a fresh clone and all tests passed.
 
 **J10. Did you submit this anywhere else?**
 No. It was built for this hackathon only.
@@ -353,7 +353,7 @@ The topic approach, the feature list, one admin only, staff added by the admin, 
 Diagrams, slides, the report, test ideas and web research on notice-board features. All are listed.
 
 **K9. How did you verify the AI's code?**
-By running it, by 45 automated tests, by real-browser checks and by reading the results. Only say "we reviewed it" if each member really did.
+By running it, by 48 automated tests, by real-browser checks and by reading the results. Only say "we reviewed it" if each member really did.
 
 **K10. Is using AI cheating?**
 Not under the rules: AI is allowed if disclosed, verified and explainable. Undisclosed AI use is what is penalised. We disclosed it.
@@ -413,7 +413,7 @@ Split the server into modules, email and SMS alerts, a Nepali and English langua
 The core is, by design, because the topic is a notice board. The depth is in roles, targeted audiences, expiry, read tracking, anonymous push, upload checks, security, tests and the 3D interface.
 
 **N2. "Why should we believe your numbers?"**
-Because anyone can check: `npm test` shows 45 pass, `npm audit` shows 0 vulnerabilities, and the repository runs from a fresh clone.
+Because anyone can check: `npm test` shows 48 pass, `npm audit` shows 0 vulnerabilities, and the repository runs from a fresh clone.
 
 **N3. "What would you remove if you had to cut features?"**
 The 3D hero, then the themes. The five required features and the security would stay.
@@ -440,7 +440,7 @@ Because the judging covers architecture, code and honesty, so we documented them
 7. Close other programs before the demo. The laptop used for building had little free memory.
 
 ## Before you go in: checklist
-- [ ] `npm test` shows 45 pass.
+- [ ] `npm test` shows 48 pass.
 - [ ] Site opens on this laptop; admin, teacher and student logins work.
 - [ ] Push tested once on this laptop.
 - [ ] Each member can explain their own part without the screen.

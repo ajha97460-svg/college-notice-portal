@@ -11,6 +11,7 @@ const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const app = express();
+app.disable('x-powered-by'); // do not announce the framework to every visitor
 app.use(express.json());
 
 // Request log: shows every API call the pages make (method, URL, status, time)
