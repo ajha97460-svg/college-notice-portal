@@ -34,3 +34,10 @@ if (!db.prepare('SELECT id FROM admins WHERE username = ?').get('teacher')) {
     .run('teacher', hashPassword('teacher123'));
   console.log('Created demo staff account: teacher / teacher123');
 }
+
+// Demo student account (register code for new students: see STUDENT_CODE in README).
+if (!db.prepare('SELECT id FROM students WHERE student_id = ?').get('BCA-001')) {
+  db.prepare('INSERT INTO students (student_id, name, department, semester, password_hash) VALUES (?, ?, ?, ?, ?)')
+    .run('BCA-001', 'Demo Student', 'BCA', 4, hashPassword('student123'));
+  console.log('Created demo student account: BCA-001 / student123');
+}

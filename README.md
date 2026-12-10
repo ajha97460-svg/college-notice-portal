@@ -7,6 +7,7 @@ A centralized college notice website. Authorized admins publish notices; student
 - Staff login and notice publishing form (create, edit, delete)
 - Optional attachment on a notice: PDF, PNG, JPG or WebP up to 5 MB (checked by file content), image preview on the details page
 - Optional notice date (shown on the notice and used for the archive)
+- Student accounts for college members: students register with a college registration code, then see notices for their own department and semester, with unread tracking on every device (reading without an account still works)
 - Accounts with roles: admin (everything, manages accounts) and staff/teacher (publishes and edits only their own notices)
 - Categories: exam, event, general
 - Search and date-wise (monthly) archive
@@ -30,6 +31,7 @@ Run the API tests with
 pm test.
 Demo logins: admin dmin / dmin123 (override with ADMIN_USER and ADMIN_PASS) and staff 	eacher / 	eacher123 (created by 
 pm run seed). Change these before any real use.
+Demo student: `BCA-001` / `student123` (created by `npm run seed`). New students register at /student.html with the college registration code, which is `college2026` unless you set `STUDENT_CODE` (change it before real use).
 Uploaded files are stored in the uploads/ folder and the database is the file 
 otices.db (neither is committed to git).
 
@@ -61,6 +63,7 @@ AI tool used: Claude (via the YourQuantix assistant). Every AI-assisted part was
 | File attachments, notice date, staff roles | Drafted code, API tests and a browser test script; team to review | server.js, db.js, public/admin.html, public/notice.html, test/api.test.js |
 | System diagrams | Drafted the diagram sources (Mermaid) and rendered images; team to review against the code | docs/DIAGRAMS.md, docs/diagrams/* |
 | Notifications (push, banner, RSS, WhatsApp share) and phone-layout check | Drafted code, tests and browser test scripts; team to review | push.js, match.js, public/sw.js, public/push.js, server.js, test/push.test.js |
+| Student accounts, college code, read tracking | Drafted code, API tests and browser test scripts; team to review | server.js, db.js, public/student.html, public/index.html, test/student.test.js |
 | Pitch slides, demo script, Q&A prep | Drafted the slide deck and speaking notes; team to review and adapt | docs/slides/* |
 
 ## What we would improve

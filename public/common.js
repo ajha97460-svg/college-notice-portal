@@ -74,7 +74,12 @@ export function isNew(n) {
 
 export async function api(path, options = {}) {
   const token = localStorage.getItem('adminToken');
-  const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  const studentToken = localStorage.getItem('studentToken');
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(studentToken ? { 'X-Student-Token': studentToken } : {}),
+  };
   let res;
   try {
     res = await fetch(path, { ...options, headers });
@@ -86,9 +91,21 @@ export async function api(path, options = {}) {
   return data;
 }
 
+// ---- student session (kept in this browser) ----
+export const studentToken = () => localStorage.getItem('studentToken');
+export function saveStudent(token, student) {
+  localStorage.setItem('studentToken', token);
+  localStorage.setItem('studentName', student.name);
+}
+export function clearStudent() {
+  localStorage.removeItem('studentToken');
+  localStorage.removeItem('studentName');
+}
+
 export function header(active) {
+  const name = studentToken() ? localStorage.getItem('studentName') : '';
   return `<header><div class="bar">
     <a class="brand" href="/">College Notice Board</a>
-    <nav><a href="/">Notices</a> &nbsp; <a href="/admin.html">${active === 'admin' ? 'Admin' : 'Admin login'}</a></nav>
+    <nav><a href="/">Notices</a> &nbsp; <a href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a> &nbsp; <a href="/admin.html">${active === 'admin' ? 'Admin' : 'Staff'}</a></nav>
   </div></header>`;
 }

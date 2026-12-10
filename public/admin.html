@@ -88,6 +88,9 @@
           <div class="row"><button>Add account</button></div>
         </form>
         <div id="staffList"></div>
+        <h3>Registered students</h3>
+        <p class="muted">Students register themselves with the college registration code. Remove any account that should not be there.</p>
+        <div id="studentList"></div>
       </section>
     </section>
   </main>
@@ -120,7 +123,7 @@
       document.getElementById('whoami').textContent = `${me.username} (${me.role})`;
       staffView.hidden = me.role !== 'admin';
       loadList();
-      if (me.role === 'admin') loadStaff();
+      if (me.role === 'admin') { loadStaff(); loadStudents(); }
     }
     start();
 
@@ -203,7 +206,7 @@
             ${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}
             <strong>${esc(n.title)}</strong> <span class="meta">${noticeDate(n)}</span>
             <div class="meta">${esc(targetLabel(n))}${n.expires_at ? ` &middot; hides after ${fmtDay(n.expires_at)}` : ''}
-              &middot; ${n.views} view${n.views === 1 ? '' : 's'}${n.attachment ? ' &middot; &#128206; attachment' : ''}
+              &middot; ${n.views} view${n.views === 1 ? '' : 's'} &middot; ${n.readers ?? 0} student${n.readers === 1 ? '' : 's'} read${n.attachment ? ' &middot; &#128206; attachment' : ''}
               &middot; by ${esc(n.created_by || 'unknown')}</div>
           </div>
           <div class="row">
@@ -241,6 +244,7 @@
 
     // ---- staff accounts (admin only) ----
     async function loadStaff() {
+      // (students are loaded by loadStudents below)
       const el = document.getElementById('staffList');
       try {
         const users = await api('/api/staff');
@@ -264,6 +268,25 @@
       const id = e.target.dataset.user;
       if (id && confirm('Delete this account?')) {
         try { await api(`/api/staff/${id}`, { method: 'DELETE' }); loadStaff(); }
+        catch (err) { document.getElementById('staffError').textContent = err.message; }
+      }
+    });
+    // ---- registered students (admin only) ----
+    async function loadStudents() {
+      const el = document.getElementById('studentList');
+      try {
+        const students = await api('/api/students');
+        el.innerHTML = students.length ? students.map(s => `
+          <div class="admin-item">
+            <div><strong>${esc(s.name)}</strong> <span class="meta">${esc(s.student_id)} &middot; ${esc(s.department)}, semester ${s.semester}</span></div>
+            <button class="danger" data-student="${s.id}">Remove</button>
+          </div>`).join('') : '<div class="empty">No students registered yet.</div>';
+      } catch (err) { el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; }
+    }
+    document.getElementById('studentList').addEventListener('click', async e => {
+      const id = e.target.dataset.student;
+      if (id && confirm('Remove this student account?')) {
+        try { await api(`/api/students/${id}`, { method: 'DELETE' }); loadStudents(); loadList(); }
         catch (err) { document.getElementById('staffError').textContent = err.message; }
       }
     });

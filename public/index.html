@@ -56,11 +56,12 @@
     <div class="pager" id="pager"></div>
   </main>
   <script type="module">
-    import { esc, noticeDate, monthLabel, api, header, targetLabel, isNew, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { esc, noticeDate, monthLabel, api, header, targetLabel, isNew, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
     import { pushProblem, currentSubscription, subscribe, unsubscribe } from '/push.js';
     document.getElementById('header').innerHTML = header();
 
     const state = { q: '', category: '', month: '', department: '', semester: '', page: 1 };
+    let me = null; // the logged-in student, if any
     const list = document.getElementById('list');
     const summary = document.getElementById('summary');
     const pager = document.getElementById('pager');
@@ -74,6 +75,14 @@
     const LAST_KEY = 'lastVisit';
     const sqlNow = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
     async function showWhatsNew() {
+      if (me) {
+        const first = me.name.split(' ')[0];
+        document.getElementById('newBannerText').textContent = me.unread
+          ? `Hi ${first}, you have ${me.unread} unread notice${me.unread === 1 ? '' : 's'} for ${me.department}, semester ${me.semester}.`
+          : `Hi ${first}, you are all caught up.`;
+        document.getElementById('newBanner').hidden = false;
+        return;
+      }
       const last = localStorage.getItem(LAST_KEY);
       localStorage.setItem(LAST_KEY, sqlNow());
       if (!last) return; // first visit: nothing to compare with
@@ -113,9 +122,6 @@
     nOff.addEventListener('click', async () => {
       await unsubscribe(); nStatus.textContent = 'Notifications are off.'; refreshNotify();
     });
-    refreshNotify();
-    showWhatsNew();
-
     async function load() {
       list.innerHTML = '<div class="empty">Loading notices...</div>';
       const params = new URLSearchParams({ limit: 8 });
@@ -132,7 +138,7 @@
             <div class="meta">
               <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
               ${n.is_important ? '<span class="badge important">Important</span>' : ''}
-              ${isNew(n) ? '<span class="badge new">New</span>' : ''}
+              ${me ? (n.is_read === false ? '<span class="badge new">Unread</span>' : '') : (isNew(n) ? '<span class="badge new">New</span>' : '')}
               <span>${noticeDate(n)}</span>
               <span>&middot; ${esc(targetLabel(n))}</span>
               ${n.attachment ? '<span title="Has an attachment">&#128206; Attachment</span>' : ''}
@@ -182,7 +188,23 @@
       load();
     });
 
-    loadArchive(); load();
+    // Start: a logged-in student sees notices for their own department and semester first.
+    async function start() {
+      if (studentToken()) {
+        try {
+          me = await api('/api/student/me');
+          state.department = me.department; state.semester = String(me.semester);
+          document.getElementById('department').value = me.department;
+          document.getElementById('semester').value = String(me.semester);
+          document.getElementById('nDepartment').value = me.department;
+          document.getElementById('nSemester').value = String(me.semester);
+        } catch { clearStudent(); document.getElementById('header').innerHTML = header(); }
+      }
+      refreshNotify();
+      showWhatsNew();
+      loadArchive(); load();
+    }
+    start();
   </script>
 </body>
 </html>

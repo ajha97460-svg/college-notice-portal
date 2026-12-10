@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student account - College Notice Board</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main>
+    <section id="guestView" hidden>
+      <h2>Student account</h2>
+      <p class="muted">Reading notices never needs a login. An account is for college members and gives you notices for your own department and semester, plus unread tracking on every device.</p>
+      <div class="tabs">
+        <button class="tab active" id="tabLogin">Log in</button>
+        <button class="tab" id="tabRegister">Register</button>
+      </div>
+
+      <form class="panel" id="loginForm">
+        <label>Student ID <input name="student_id" required autocomplete="username"></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+        <div class="error" id="loginError" role="alert"></div>
+        <div class="row"><button>Log in</button></div>
+      </form>
+
+      <form class="panel" id="registerForm" hidden>
+        <label>College registration code <input name="code" required autocomplete="off" placeholder="Ask the college office"></label>
+        <label>Student ID / roll number <input name="student_id" required minlength="3" maxlength="30" autocomplete="username"></label>
+        <label>Full name <input name="name" required minlength="2" maxlength="80" autocomplete="name"></label>
+        <div class="row">
+          <label>Department <select name="department" required><option value="">Choose...</option></select></label>
+          <label>Semester <select name="semester" required><option value="">Choose...</option></select></label>
+        </div>
+        <label>Password (at least 6 characters) <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+        <div class="error" id="registerError" role="alert"></div>
+        <div class="row"><button>Create account</button></div>
+      </form>
+    </section>
+
+    <section id="memberView" hidden>
+      <div class="row" style="justify-content: space-between">
+        <h2 id="hello"></h2>
+        <button class="secondary" id="logout">Log out</button>
+      </div>
+      <div class="detail">
+        <p><strong id="who"></strong></p>
+        <p id="unreadLine" class="muted"></p>
+        <p><a href="/">Go to my notices &rarr;</a></p>
+      </div>
+      <h3>My department and semester</h3>
+      <form class="panel" id="profileForm">
+        <div class="row">
+          <label>Department <select name="department" required></select></label>
+          <label>Semester <select name="semester" required></select></label>
+        </div>
+        <div class="error" id="profileMsg" role="status"></div>
+        <div class="row"><button>Save</button></div>
+      </form>
+    </section>
+  </main>
+  <script type="module">
+    import { esc, api, header, saveStudent, clearStudent, studentToken, DEPARTMENTS, SEMESTERS } from '/common.js';
+    document.getElementById('header').innerHTML = header();
+
+    const guest = document.getElementById('guestView'), member = document.getElementById('memberView');
+    const loginForm = document.getElementById('loginForm'), registerForm = document.getElementById('registerForm');
+    const profileForm = document.getElementById('profileForm');
+
+    const deptOptions = DEPARTMENTS.map(d => `<option>${esc(d)}</option>`).join('');
+    const semOptions = SEMESTERS.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
+    registerForm.elements.department.innerHTML += deptOptions;
+    registerForm.elements.semester.innerHTML += semOptions;
+    profileForm.elements.department.innerHTML = deptOptions;
+    profileForm.elements.semester.innerHTML = semOptions;
+
+    function tab(isLogin) {
+      loginForm.hidden = !isLogin; registerForm.hidden = isLogin;
+      document.getElementById('tabLogin').classList.toggle('active', isLogin);
+      document.getElementById('tabRegister').classList.toggle('active', !isLogin);
+    }
+    document.getElementById('tabLogin').addEventListener('click', () => tab(true));
+    document.getElementById('tabRegister').addEventListener('click', () => tab(false));
+
+    async function showMember() {
+      try {
+        const me = await api('/api/student/me');
+        guest.hidden = true; member.hidden = false;
+        document.getElementById('hello').textContent = `Hello, ${me.name.split(' ')[0]}`;
+        document.getElementById('who').textContent = `${me.name} (${me.student_id})`;
+        document.getElementById('unreadLine').textContent =
+          me.unread ? `You have ${me.unread} unread notice${me.unread === 1 ? '' : 's'} for ${me.department}, semester ${me.semester}.` : 'You are all caught up.';
+        profileForm.elements.department.value = me.department;
+        profileForm.elements.semester.value = me.semester;
+      } catch {
+        clearStudent(); showGuest();
+      }
+    }
+    function showGuest() { guest.hidden = false; member.hidden = true; }
+    if (studentToken()) showMember(); else showGuest();
+
+    async function submit(form, path, errorId) {
+      const err = document.getElementById(errorId);
+      const btn = form.querySelector('button'); btn.disabled = true; err.textContent = '';
+      try {
+        const data = await api(path, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+        saveStudent(data.token, data.student);
+        document.getElementById('header').innerHTML = header();
+        form.reset(); showMember();
+      } catch (e) { err.textContent = e.message; }
+      finally { btn.disabled = false; }
+    }
+    loginForm.addEventListener('submit', e => { e.preventDefault(); submit(loginForm, '/api/student/login', 'loginError'); });
+    registerForm.addEventListener('submit', e => { e.preventDefault(); submit(registerForm, '/api/student/register', 'registerError'); });
+
+    profileForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = document.getElementById('profileMsg');
+      try {
+        await api('/api/student/profile', { method: 'PUT', body: JSON.stringify(Object.fromEntries(new FormData(profileForm))) });
+        msg.textContent = 'Saved.'; showMember();
+      } catch (err) { msg.textContent = err.message; }
+    });
+
+    document.getElementById('logout').addEventListener('click', async () => {
+      try { await api('/api/student/logout', { method: 'POST' }); } catch {}
+      clearStudent();
+      document.getElementById('header').innerHTML = header();
+      showGuest();
+    });
+  </script>
+</body>
+</html>
