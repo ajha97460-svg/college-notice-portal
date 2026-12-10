@@ -28,6 +28,21 @@ CREATE TABLE IF NOT EXISTS push_subs (
   semester INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS students (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id TEXT UNIQUE NOT NULL,       -- roll / registration number given by the college
+  name TEXT NOT NULL,
+  department TEXT NOT NULL,
+  semester INTEGER NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS notice_reads (
+  student_id INTEGER NOT NULL,
+  notice_id INTEGER NOT NULL,
+  read_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (student_id, notice_id)
+);
 `);
 
 // Migration: columns added after the first version (safe to run on old databases)
