@@ -117,7 +117,9 @@ export function header(active) {
   const options = THEMES.map(([id, label]) => `<option value="${id}"${id === theme ? ' selected' : ''}>${label}</option>`).join('');
   return `<header id="siteHeader"><div class="bar">
     <a class="brand" href="/" aria-label="College Notice Board - home"><img class="brand-logo" src="/logo.png" alt="College Notice Board" width="93" height="64"></a>
-    <nav><a class="nav-link" href="/">Notices</a>${active === 'admin' ? '<a class="nav-link" href="/admin.html">Dashboard</a>' : ''}
+    <nav>${active === 'admin'
+        ? '<a class="nav-link" href="/admin.html">Dashboard</a>'          // staff pages: "View notices" button below already goes to the public list
+        : '<a class="nav-link" href="/">Notices</a>'}
       <select id="themePicker" aria-label="Theme">${options}</select>
       ${active === 'admin'
         ? '<a class="nav-cta" href="/">View notices</a>'                       // staff pages: no student login here
