@@ -9,11 +9,13 @@ const b64ToBytes = b64 => {
 
 // Returns '' when notifications can work, otherwise a short reason to show the user.
 export function pushProblem() {
+  // Check the address first: on a plain http:// address (for example http://192.168.1.5:3000 on a phone) Chrome hides these
+  // features completely, so "not supported" would blame the browser when the real reason is the address.
+  if (!window.isSecureContext) {
+    return 'Notifications cannot be turned on from this address, because it is not secure (they need https:// or localhost). Open the site on the computer at http://localhost:3000 to use them.';
+  }
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     return 'This browser does not support notifications.';
-  }
-  if (!window.isSecureContext) {
-    return 'Notifications need a secure address (https:// or localhost). Open the site that way to turn them on.';
   }
   if (Notification.permission === 'denied') {
     return 'Notifications are blocked for this site. Allow them in the browser settings, then try again.';
