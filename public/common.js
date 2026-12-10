@@ -106,7 +106,7 @@ export function header(active) {
   const name = studentToken() ? localStorage.getItem('studentName') : '';
   // Visitors and students do not see a staff link. Staff who are logged in get a "Dashboard" link instead.
   const staffIn = !!localStorage.getItem('adminToken') || active === 'admin';
-  const theme = localStorage.getItem('theme') || 'emerald';
+  const theme = localStorage.getItem('theme') || 'executive';
   const options = THEMES.map(([id, label]) => `<option value="${id}"${id === theme ? ' selected' : ''}>${label}</option>`).join('');
   return `<header id="siteHeader"><div class="bar">
     <a class="brand" href="/">${logoSvg(34)}<span>College Notice Board</span></a>
@@ -144,7 +144,7 @@ export function countUp(el, to, ms = 900) {
 }
 
 // ---- themes (colours live in style.css; theme.js applies the saved one before the page is drawn) ----
-const THEMES = [['emerald', 'Emerald'], ['classic', 'Classic blue'], ['maroon', 'Maroon & gold'], ['violet', 'Violet'], ['midnight', 'Midnight (dark)']];
+const THEMES = [['executive', 'Executive navy'], ['emerald', 'Emerald'], ['classic', 'Classic blue'], ['maroon', 'Maroon & gold'], ['violet', 'Violet'], ['midnight', 'Midnight (dark)']];
 document.addEventListener('change', e => {
   if (e.target && e.target.id === 'themePicker') {
     localStorage.setItem('theme', e.target.value);

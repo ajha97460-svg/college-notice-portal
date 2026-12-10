@@ -14,41 +14,51 @@
 /* ---------- 2. Themes: every colour in the site comes from these variables ----------
    Pick one with the Theme menu (saved in the browser) or open any page with ?theme=name.
    Names: emerald (default), classic, maroon, violet, midnight. */
-:root, html[data-theme="emerald"] {
-  --bg: #f1f7f5; --card: #ffffff; --text: #14302a; --muted: #5a726b; --line: #d8e6e1; --soft: #e4f0eb;
+/* Executive (default): navy and slate with one blue accent. Calm, high-contrast, professional. */
+:root, html[data-theme="executive"] {
+  --bg: #f4f6fa; --card: #ffffff; --text: #0f172a; --muted: #536073; --line: #dde3ec; --soft: #e9edf4;
+  --primary: #1d3f8f; --on-primary: #ffffff; --header-bg: #0f1f45; --header-text: #ffffff;
+  --exam: #b42334; --event: #0b67a3; --general: #5b3fb0;
+  --important: #fdf7e6; --important-line: #e3cf95; --badge-important: #86570a; --new: #0b6a62; --expired: #586377;
+  --banner-bg: #e8eefb; --banner-line: #b8c7ec; --banner-text: #1d3f8f;
+  --flash-bg: #e7f4ec; --flash-line: #a7d1b4; --flash-text: #1a5a34;
+  --shadow: 0 1px 2px rgba(15, 31, 69, .06), 0 8px 22px rgba(15, 31, 69, .07);
+  --shadow-hover: 0 2px 4px rgba(15, 31, 69, .08), 0 18px 38px rgba(15, 31, 69, .15);
+}html[data-theme="emerald"] {
+  --bg: #f1f7f5; --card: #ffffff; --text: #14302a; --muted: #51675f; --line: #d8e6e1; --soft: #e4f0eb;
   --primary: #0e7a5f; --on-primary: #ffffff; --header-bg: #0b5f4a; --header-text: #ffffff;
   --exam: #d23f45; --event: #1d74b5; --general: #7a5ad0;
-  --important: #fff5d9; --important-line: #f0c860; --badge-important: #a8660f; --new: #0b6e66; --expired: #6f7f7a;
+  --important: #fff5d9; --important-line: #f0c860; --badge-important: #a8660f; --new: #0b6e66; --expired: #5e6d68;
   --banner-bg: #e3f5f0; --banner-line: #9fd6c6; --banner-text: #0b5a47;
   --flash-bg: #e6f6ec; --flash-line: #9fd3b3; --flash-text: #1b5e37;
   --shadow: 0 1px 2px rgba(16, 40, 32, .06), 0 8px 22px rgba(16, 40, 32, .08);
   --shadow-hover: 0 2px 4px rgba(16, 40, 32, .08), 0 18px 38px rgba(16, 40, 32, .16);
 }
 html[data-theme="classic"] {
-  --bg: #f3f5fb; --card: #ffffff; --text: #1d2433; --muted: #66708a; --line: #e0e5ef; --soft: #e8ecf6;
+  --bg: #f3f5fb; --card: #ffffff; --text: #1d2433; --muted: #5a647c; --line: #e0e5ef; --soft: #e8ecf6;
   --primary: #2c4fd6; --on-primary: #ffffff; --header-bg: #1f3aa8; --header-text: #ffffff;
-  --exam: #d64545; --event: #1f8f5f; --general: #6a5acd;
-  --important: #fff5d9; --important-line: #f0c860; --badge-important: #b7791f; --new: #0b7a75; --expired: #7b8394;
+  --exam: #c23a3a; --event: #17794f; --general: #6a5acd;
+  --important: #fff5d9; --important-line: #f0c860; --badge-important: #8f5c0f; --new: #0b7a75; --expired: #5f6778;
   --banner-bg: #e3f5f3; --banner-line: #9fd6d1; --banner-text: #0b5c58;
   --flash-bg: #e6f6ec; --flash-line: #9fd3b3; --flash-text: #1b5e37;
   --shadow: 0 1px 2px rgba(20, 30, 60, .06), 0 8px 22px rgba(20, 30, 60, .08);
   --shadow-hover: 0 2px 4px rgba(20, 30, 60, .08), 0 18px 38px rgba(20, 30, 60, .16);
 }
 html[data-theme="maroon"] {
-  --bg: #faf5ef; --card: #ffffff; --text: #2b1d1d; --muted: #7a6a63; --line: #eadfd4; --soft: #f2e8dd;
+  --bg: #faf5ef; --card: #ffffff; --text: #2b1d1d; --muted: #6d5e57; --line: #eadfd4; --soft: #f2e8dd;
   --primary: #8a2232; --on-primary: #ffffff; --header-bg: #6a1623; --header-text: #fff6e0;
   --exam: #b3261e; --event: #2a7a4b; --general: #6b4fa3;
-  --important: #fff1cc; --important-line: #e2b94d; --badge-important: #9a6a00; --new: #1f6f5c; --expired: #81766f;
+  --important: #fff1cc; --important-line: #e2b94d; --badge-important: #9a6a00; --new: #1f6f5c; --expired: #6e645d;
   --banner-bg: #f6ecd8; --banner-line: #dcc28a; --banner-text: #6b4a00;
   --flash-bg: #e6f2e8; --flash-line: #a6cfae; --flash-text: #1f5a33;
   --shadow: 0 1px 2px rgba(60, 30, 20, .06), 0 8px 22px rgba(60, 30, 20, .09);
   --shadow-hover: 0 2px 4px rgba(60, 30, 20, .08), 0 18px 38px rgba(60, 30, 20, .17);
 }
 html[data-theme="violet"] {
-  --bg: #f5f2fc; --card: #ffffff; --text: #231a3a; --muted: #6f6688; --line: #e5def4; --soft: #ece6f8;
+  --bg: #f5f2fc; --card: #ffffff; --text: #231a3a; --muted: #635a7c; --line: #e5def4; --soft: #ece6f8;
   --primary: #6535c9; --on-primary: #ffffff; --header-bg: #43268f; --header-text: #ffffff;
-  --exam: #cf3f5c; --event: #1d8a6a; --general: #8a4fc7;
-  --important: #fff4d6; --important-line: #ecc15b; --badge-important: #a8660f; --new: #0f766e; --expired: #7c7894;
+  --exam: #cf3f5c; --event: #167555; --general: #8a4fc7;
+  --important: #fff4d6; --important-line: #ecc15b; --badge-important: #a8660f; --new: #0f766e; --expired: #646079;
   --banner-bg: #e9f4f6; --banner-line: #a9d3da; --banner-text: #0d5560;
   --flash-bg: #e6f6ec; --flash-line: #9fd3b3; --flash-text: #1b5e37;
   --shadow: 0 1px 2px rgba(40, 20, 80, .06), 0 8px 22px rgba(40, 20, 80, .09);
@@ -56,9 +66,9 @@ html[data-theme="violet"] {
 }
 html[data-theme="midnight"] {
   --bg: #0d1220; --card: #172036; --text: #e8ecf6; --muted: #9ba7bf; --line: #2a3550; --soft: #223049;
-  --primary: #4377e6; --on-primary: #ffffff; --header-bg: #121a2e; --header-text: #ffffff;
-  --exam: #e0484e; --event: #25a672; --general: #9183e6;
-  --important: #3a2f12; --important-line: #8a6a1f; --badge-important: #a8760f; --new: #17857d; --expired: #6b778f;
+  --primary: #6f9bf5; --on-primary: #0b1426; --header-bg: #121a2e; --header-text: #ffffff;
+  --exam: #cf3f45; --event: #12805a; --general: #6e5fd0;
+  --important: #3a2f12; --important-line: #8a6a1f; --badge-important: #8c5f0b; --new: #0f7a72; --expired: #6b778f;
   --banner-bg: #12383a; --banner-line: #1f6e69; --banner-text: #9ae0d8;
   --flash-bg: #14341f; --flash-line: #2a7a4a; --flash-text: #9be0b2;
   --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 22px rgba(0, 0, 0, .32);
@@ -72,7 +82,7 @@ html[data-theme="midnight"] {
 html { scroll-behavior: smooth; scroll-padding-top: 90px; }
 body { margin: 0; font-family: "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
   background: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased; }
-h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -.02em; margin: 0; font-weight: 750; }
+h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -.02em; margin: 0; font-weight: 750; color: var(--text); }
 h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
 a { color: var(--primary); }
 img, svg, canvas { max-width: 100%; }
@@ -84,9 +94,9 @@ body:not(.home) main { max-width: 1020px; }
 
 /* soft colour glow drifting behind every page */
 body::before { content: ""; position: fixed; inset: -10% -10% auto -10%; height: 80vh; z-index: -1; pointer-events: none; filter: blur(40px);
-  background: radial-gradient(38% 48% at 14% 22%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 72%),
-              radial-gradient(34% 44% at 86% 12%, color-mix(in srgb, var(--general) 18%, transparent), transparent 72%),
-              radial-gradient(30% 40% at 62% 70%, color-mix(in srgb, var(--event) 14%, transparent), transparent 72%);
+  background: radial-gradient(38% 48% at 14% 22%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 72%),
+              radial-gradient(34% 44% at 86% 12%, color-mix(in srgb, var(--general) 9%, transparent), transparent 72%),
+              radial-gradient(30% 40% at 62% 70%, color-mix(in srgb, var(--event) 7%, transparent), transparent 72%);
   animation: drift 26s ease-in-out infinite alternate; }
 @keyframes drift { to { transform: translate3d(2.5%, 4%, 0) scale(1.07); } }
 
@@ -149,7 +159,7 @@ footer.site a:hover { color: #fff; text-decoration: underline; }
 /* hero: full width, deep gradient with a faint grid and glow, header floats over it */
 .hero2 { position: relative; overflow: hidden; margin-top: calc(var(--hdr) * -1); padding: calc(var(--hdr) + 54px) 0 120px; color: var(--header-text);
   background: radial-gradient(55% 75% at 88% 0%, color-mix(in srgb, var(--primary) 70%, #fff) 0, transparent 68%),
-              radial-gradient(45% 60% at 0% 105%, color-mix(in srgb, var(--general) 55%, transparent) 0, transparent 70%),
+              radial-gradient(45% 60% at 0% 105%, color-mix(in srgb, var(--general) 30%, transparent) 0, transparent 70%),
               linear-gradient(140deg, color-mix(in srgb, var(--header-bg) 78%, #000), color-mix(in srgb, var(--primary) 78%, #000)); }
 .hero2::before { content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px);
@@ -159,8 +169,8 @@ footer.site a:hover { color: #fff; text-decoration: underline; }
   background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: #5ef2b0; box-shadow: 0 0 0 0 rgba(94, 242, 176, .7); animation: ping 2s ease-out infinite; }
 @keyframes ping { 70% { box-shadow: 0 0 0 10px rgba(94, 242, 176, 0); } 100% { box-shadow: 0 0 0 0 rgba(94, 242, 176, 0); } }
-.hero2 h1 { margin: 18px 0 16px; font-size: clamp(2.3rem, 5.2vw, 4rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.06; }
-.grad { background: linear-gradient(90deg, #fff 0%, #ffe59a 55%, #ffc46b 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero2 h1 { color: var(--header-text); margin: 18px 0 16px; font-size: clamp(2.3rem, 5.2vw, 4rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.06; }
+.grad { background: linear-gradient(90deg, #ffffff 0%, #cfe0ff 60%, #a9c4ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero2 p.lead { margin: 0 0 26px; max-width: 52ch; font-size: clamp(1rem, 1.5vw, 1.18rem); opacity: .92; }
 .hero-search { display: flex; align-items: center; gap: 6px; max-width: 560px; padding: 7px; border-radius: 999px; background: #fff;
   box-shadow: 0 22px 44px -14px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .4); }
@@ -372,3 +382,10 @@ form.panel { display: grid; gap: 14px; margin-bottom: 22px; padding: 22px; borde
   body { background: #fff; color: #000; }
   .detail, .card { border: 0; box-shadow: none; background: #fff !important; color: #000; }
 }
+
+/* dark theme: lighter error text so it stays readable on dark cards */
+html[data-theme="midnight"] .error, html[data-theme="midnight"] .empty.error { color: #ff9a9f; }
+
+/* headings inside dark areas keep their light colour */
+.hero2 h1, .hero2 h2, .hero2 h3, footer.site h1, footer.site h2, footer.site h3, footer.site h4 { color: #fff; }
+.hero2 h1 { color: var(--header-text); }
