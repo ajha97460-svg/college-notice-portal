@@ -62,6 +62,8 @@ addMissingColumns('notices', [
   ['attachment', 'TEXT'],                       // stored file name in uploads/
   ['attachment_name', 'TEXT'],                  // original file name shown to users
   ['created_by', 'TEXT'],                       // username of the author
+  ['title_ne', 'TEXT'],                         // optional Nepali title, written by staff
+  ['body_ne', 'TEXT'],                          // optional Nepali details, written by staff
 ]);
 
 addMissingColumns('admins', [

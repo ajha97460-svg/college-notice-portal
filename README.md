@@ -18,7 +18,7 @@ Additional features:
 - **Student accounts** for college members: register with a college registration code (or be added by an admin), then see notices for their own department and semester, with unread tracking on every device. Reading notices without an account still works.
 - Targeting by department and semester, optional expiry date (hidden from the main list after it, still reachable in the archive).
 - Notifications without any login: browser push notifications (students choose category, department and semester), a "new since your last visit" banner, an RSS feed at `/feed.xml`, and a Share on WhatsApp button.
-- **English and Nepali** on the student home page: one button switches all the wording, dates, error messages and the words on the floating 3D cards. The choice is remembered, and a browser set to Nepali starts in Nepali. Notices stay in the language staff wrote them.
+- **English and Nepali** on the student home page: one button switches all the wording, dates, error messages and the words on the floating 3D cards. The choice is remembered, and a browser set to Nepali starts in Nepali. Staff can add an optional Nepali title and details to every notice; the Nepali page shows those (and Nepali words are searchable), and falls back to the English text when there is none.
 - Pagination, loading placeholders, error messages, mobile-friendly layout.
 - Security: hashed passwords, 5-attempt login lock, 12-hour sessions, escaped output, prepared SQL statements, upload checks by content, security headers, no-store caching for login-bound pages.
 
@@ -48,7 +48,7 @@ Express server (server.js + routes/ + lib/)  ->  routes, validation, roles, rate
 | `db.js` | Opens the SQLite database, creates the tables (`notices`, `admins`, `students`, `notice_reads`, `push_subs`), adds missing columns on old databases, password hashing (scrypt). |
 | `push.js`, `match.js` | Sends a browser push when a notice is published, only to subscribers whose choices match (category, department, semester). |
 | `seed.js` | Sample notices and demo accounts. |
-| `test/*.test.js` | 50 automated tests (`npm test`): auth, roles, validation, uploads, search, expiry, targeting, pagination, students, push, security. |
+| `test/*.test.js` | 51 automated tests (`npm test`): auth, roles, validation, uploads, search, expiry, targeting, pagination, students, push, security. |
 
 Roles are enforced on the server: visitors can only read, students can only read and track their own reading, staff can only change their own notices, and only admins manage accounts. A student token is never accepted by a staff route (this is tested).
 
@@ -107,7 +107,7 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 - Push notifications need `https://` or `localhost`, so they do not reach phones over plain local Wi-Fi.
 - The 3D scene was checked with software rendering; check the motion on real hardware.
 - Two admins editing the same notice: the last save wins.
-- The Nepali wording was written by the AI assistant and has **not yet been proofread by a native speaker**. Please check `public/i18n.js` (the `ne` list) before relying on it.
+- The Nepali wording (`public/i18n.js` and the Nepali text of the sample notices in `seed.js`) was written by the AI assistant and has **not yet been proofread by a native speaker**. Notices that staff publish show Nepali only if staff type the Nepali text; there is no automatic translation.
 - Only the student home page has Nepali. The staff pages and the classic design are English only. Notices show in the language staff wrote them, and Nepali dates use the Gregorian calendar (not Bikram Sambat).
 
 ## Diagrams and pitch
@@ -143,8 +143,8 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 | Notifications | Wrote push subscriptions, the service worker, the banner, RSS and WhatsApp share | `push.js`, `match.js`, `public/push.js`, `public/sw.js`, `routes/push.js`, `routes/feed.js` |
 | Front-end design and themes | Wrote the design system, six themes, contrast fixes, layout, animations and the footer and header | `public/style.css`, `public/common.js`, `public/*.html` |
 | 3D scenes and the student home page | Wrote the three.js scenes (crystal core, notice cards, particles, interaction), the fullscreen student page with Day/Night, notice windows and in-page student login, and the fallbacks | `public/new.html`, `public/hero3d.js`, `server.js` (serves the library and the pages) |
-| English / Nepali switch | Wrote the wording in both languages, the Nepali month names, the language button and the redraw logic | `public/i18n.js`, `public/new.html` |
-| Automated tests | Wrote the API tests (50) | `test/api.test.js`, `test/push.test.js`, `test/student.test.js`, `test/security.test.js` |
+| English / Nepali switch | Wrote the wording in both languages, the Nepali month names, the language button, the redraw logic, the optional Nepali notice fields (database, API, staff form) and the Nepali text of the 12 sample notices | `public/i18n.js`, `public/new.html`, `db.js`, `lib/validate.js`, `routes/notices.js`, `public/admin.html`, `seed.js` |
+| Automated tests | Wrote the API tests (51) | `test/api.test.js`, `test/push.test.js`, `test/student.test.js`, `test/security.test.js` |
 | Diagrams | Wrote the Mermaid sources and rendered the images | `docs/DIAGRAMS.md`, `docs/diagrams/*` |
 | Slides, report and speaking notes | Wrote the deck, the project report, the demo script and Q&A | `docs/slides/*`, `docs/report/*` |
 | Research | Searched the web for notice-board features | no code |

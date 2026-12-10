@@ -42,6 +42,9 @@
       <form class="panel" id="noticeForm">
         <label>Title <input name="title" required maxlength="150"></label>
         <label>Details <textarea name="body" rows="5" required></textarea></label>
+        <p class="muted" style="margin:0">Optional: add the Nepali text. Students who switch the page to Nepali see it instead of the English text. Leave it empty to show the English text to everyone.</p>
+        <label>Title in Nepali (optional) <input name="title_ne" lang="ne" maxlength="150"></label>
+        <label>Details in Nepali (optional) <textarea name="body_ne" lang="ne" rows="4"></textarea></label>
         <div class="row">
           <label>Category
             <select name="category">
@@ -241,6 +244,7 @@
         if (picked) attachment = await uploadFile(picked);
         const payload = {
           title: fd.get('title'), body: fd.get('body'), category: fd.get('category'),
+          title_ne: fd.get('title_ne'), body_ne: fd.get('body_ne'),
           link: fd.get('link'), is_important: fd.get('is_important') === 'on',
           department: fd.get('department'), semester: fd.get('semester'),
           expires_at: fd.get('expires_at'), notice_date: fd.get('notice_date'),
@@ -294,6 +298,7 @@
         editingId = n.id;
         const f = form.elements;
         f.title.value = n.title; f.body.value = n.body; f.category.value = n.category;
+        f.title_ne.value = n.title_ne || ''; f.body_ne.value = n.body_ne || '';
         f.link.value = n.link || ''; f.is_important.checked = !!n.is_important;
         f.department.value = n.department || ''; f.semester.value = n.semester || '';
         f.expires_at.value = n.expires_at || ''; f.notice_date.value = n.notice_date || '';

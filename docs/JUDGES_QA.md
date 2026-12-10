@@ -245,7 +245,7 @@ A small depth effect on devices with a mouse to make the page feel responsive. I
 
 
 **G11. Does it work in Nepali?**
-Yes, on the student home page. One button switches all the wording, the dates, the error messages and the words on the floating 3D cards between English and Nepali, and the choice is remembered. All the wording is in one file, public/i18n.js. The Nepali was written with the AI assistant and still needs a native speaker to proofread it, and the staff pages are English only. Notices appear in whatever language staff wrote them.
+Yes, on the student home page. One button switches all the wording, the dates, the error messages and the words on the floating 3D cards between English and Nepali, and the choice is remembered. All the wording is in one file, public/i18n.js. The Nepali was written with the AI assistant and still needs a native speaker to proofread it, and the staff pages are English only. Staff can type an optional Nepali title and details for each notice. The Nepali page shows those, and shows the English text when there is no Nepali. There is no automatic translation.
 ---
 
 ## H. Notifications

@@ -27,8 +27,8 @@ router.get('/notices', (req, res) => {
   if (q) {
     // escape % and _ so a search for "100%" means exactly that
     const like = '%' + String(q).slice(0, 100).replace(/[\\%_]/g, c => '\\' + c) + '%';
-    where.push("(title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\')");
-    params.push(like, like);
+    where.push("(title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR title_ne LIKE ? ESCAPE '\\' OR body_ne LIKE ? ESCAPE '\\')");
+    params.push(like, like, like, like);
   }
   if (CATEGORIES.includes(category)) {
     where.push('category = ?');
@@ -96,10 +96,10 @@ router.post('/notices', requireAuth, (req, res) => {
   if (error) return res.status(400).json({ error });
   const info = db.prepare(
     `INSERT INTO notices (title, body, category, is_important, link, expires_at, notice_date,
-                          department, semester, attachment, attachment_name, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                          department, semester, attachment, attachment_name, created_by, title_ne, body_ne)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(value.title, value.body, value.category, value.is_important, value.link, value.expires_at,
-    value.notice_date, value.department, value.semester, value.attachment, value.attachment_name, req.user.username);
+    value.notice_date, value.department, value.semester, value.attachment, value.attachment_name, req.user.username, value.title_ne, value.body_ne);
   const id = Number(info.lastInsertRowid);
   res.status(201).json({ id });
   // Tell subscribers in the background; a push failure must never break publishing.
@@ -117,9 +117,9 @@ router.put('/notices/:id', requireAuth, (req, res) => {
   if (error) return res.status(400).json({ error });
   db.prepare(
     `UPDATE notices SET title=?, body=?, category=?, is_important=?, link=?, expires_at=?, notice_date=?,
-                        department=?, semester=?, attachment=?, attachment_name=? WHERE id=?`
+                        department=?, semester=?, attachment=?, attachment_name=?, title_ne=?, body_ne=? WHERE id=?`
   ).run(value.title, value.body, value.category, value.is_important, value.link, value.expires_at,
-    value.notice_date, value.department, value.semester, value.attachment, value.attachment_name, id);
+    value.notice_date, value.department, value.semester, value.attachment, value.attachment_name, value.title_ne, value.body_ne, id);
   if (old.attachment && old.attachment !== value.attachment) removeFile(old.attachment);
   res.json({ ok: true });
 });

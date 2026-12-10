@@ -5,7 +5,7 @@
 //   - t('key') gives the text in the chosen language. t('key', { n: 3 }) fills in {n}.
 //   - Fixed text in the page carries data-i18n="key"; applyStatic() fills it in.
 //   - Dates are written in the chosen language (Gregorian calendar, Latin digits); Nepali month names are listed below.
-//   - Text that staff publish (titles, details) is shown exactly as they wrote it, in any language.
+//   - A notice shows its Nepali title and details when staff wrote them, otherwise its English text (see noticeTitle / noticeBody).
 //   - The error messages that come from the server are translated through ERRORS at the bottom.
 // To proofread or change the Nepali, edit the "ne" list only.
 
@@ -202,6 +202,10 @@ export function err(message) {
   const r = m.match(/^Request failed \((\d+)\)$/);
   return r ? t('err.request', { code: r[1] }) : m;
 }
+
+// A notice keeps its English text and, optionally, a Nepali title and details that staff add in the form.
+export const noticeTitle = n => (lang === 'ne' && n.title_ne ? n.title_ne : n.title);
+export const noticeBody = n => (lang === 'ne' && n.body_ne ? n.body_ne : n.body);
 
 // ---- dates ----
 // English dates come from the browser. Nepali dates use the month names below (Gregorian calendar, Latin digits),

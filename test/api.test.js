@@ -288,3 +288,23 @@ test('the English / Nepali wording file is served and holds both languages', asy
   assert.match(text, /export function t\(/);
   assert.match(text, /\u0915\u0932\u0947\u091c\u0915\u094b/, 'the Nepali list is present');
 });
+
+test('a notice can carry an optional Nepali title and details, which are saved, returned and searchable', async () => {
+  const nepaliTitle = 'परीक्षाको तालिका प्रकाशित';
+  const created = await json(await call('/api/notices', { method: 'POST', auth: token, body: make({ title: 'Exam routine out', body: 'Exams start Sunday.', title_ne: nepaliTitle, body_ne: 'परीक्षा आइतबारदेखि सुरु हुन्छ।' }) }));
+  const read = await json(await call(`/api/notices/${created.id}`));
+  assert.equal(read.title_ne, nepaliTitle);
+  assert.equal(read.body_ne, 'परीक्षा आइतबारदेखि सुरु हुन्छ।');
+  assert.equal(read.title, 'Exam routine out', 'the English text is unchanged');
+  // search finds a notice by its Nepali words
+  const found = await json(await call('/api/notices?q=' + encodeURIComponent('आइतबारदेखि')));
+  assert.ok(found.items.some(n => n.id === created.id), 'Nepali words are searchable');
+  // editing keeps or clears the Nepali text
+  assert.equal((await call(`/api/notices/${created.id}`, { method: 'PUT', auth: token, body: make({ title: 'Exam routine out', body: 'Exams start Sunday.' }) })).status, 200);
+  assert.equal((await json(await call(`/api/notices/${created.id}`))).title_ne, null, 'empty Nepali fields are stored as nothing');
+  // a notice with no Nepali stays English only, and too-long Nepali text is refused
+  const plain = await json(await call('/api/notices', { method: 'POST', auth: token, body: make() }));
+  assert.equal((await json(await call(`/api/notices/${plain.id}`))).title_ne, null);
+  assert.equal((await call('/api/notices', { method: 'POST', auth: token, body: make({ title_ne: 'अ'.repeat(151) }) })).status, 400);
+  assert.equal((await call('/api/notices', { method: 'POST', auth: token, body: make({ body_ne: 'अ'.repeat(5001) }) })).status, 400);
+});

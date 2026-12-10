@@ -447,7 +447,7 @@ html[lang="ne"] .btn, html[lang="ne"] .tab { line-height: 1.5; }
     import { api, esc, isNew, isExpired, markSeen, isImageFile, countUp, catIcon, studentToken, saveStudent, clearStudent, watchReveals, DEPARTMENTS, SEMESTERS } from '/common.js';
     import { pushProblem, currentSubscription, subscribe, unsubscribe } from '/push.js';
     // all wording and dates come from i18n.js, in English or Nepali
-    import { t, tn, err, noticeDate, fmtDay, monthLabel, targetLabel, applyStatic, setLang, getLang, LANGS } from '/i18n.js';
+    import { t, tn, err, noticeDate, fmtDay, monthLabel, targetLabel, noticeTitle, noticeBody, applyStatic, setLang, getLang, LANGS } from '/i18n.js';
 
     const $ = (s, r = document) => r.querySelector(s);
     const state = { q: '', category: '', month: '', department: '', semester: '', page: 1 };
@@ -534,8 +534,8 @@ html[lang="ne"] .btn, html[lang="ne"] .tab { line-height: 1.5; }
               ${isExpired(n) ? `<span class="badge expired">${t('badge.expired')}</span>` : ''}
               ${me ? (n.is_read === false ? `<span class="badge new">${t('badge.unread')}</span>` : '') : (isNew(n) ? `<span class="badge new">${t('badge.new')}</span>` : '')}
             </div></div>
-          <h3>${esc(n.title)}</h3>
-          <p>${esc(n.body)}</p>
+          <h3>${esc(noticeTitle(n))}</h3>
+          <p>${esc(noticeBody(n))}</p>
           <div class="card-foot"><span>${noticeDate(n)} &middot; ${esc(targetLabel(n))}${n.attachment ? ` &middot; &#128206; ${t('card.attachment')}` : ''}</span><span class="more">${t('card.read')}</span></div>
         </a>`).join('');
       pager.innerHTML = data.pages > 1 ? `
@@ -568,7 +568,7 @@ html[lang="ne"] .btn, html[lang="ne"] .tab { line-height: 1.5; }
     async function fillTicker() {
       try {
         const d = await api('/api/notices?important=1&limit=8'); if (!d.items.length) return;
-        const items = d.items.map(n => `<a href="#/notice/${n.id}">${esc(n.title)}</a>`).join('');
+        const items = d.items.map(n => `<a href="#/notice/${n.id}">${esc(noticeTitle(n))}</a>`).join('');
         $('#tickerMove').innerHTML = items + items; $('#tickerWrap').hidden = false;
       } catch { /* optional */ }
     }
@@ -610,10 +610,10 @@ html[lang="ne"] .btn, html[lang="ne"] .tab { line-height: 1.5; }
           <div class="d-head" data-cat="${esc(n.category)}">${catIcon(n.category).replace('card-icon', 'card-icon big')}
             <div class="d-title">
               <div class="meta"><span class="badge ${esc(n.category)}">${esc(t('cat.' + n.category))}</span>${n.is_important ? `<span class="badge important">${t('badge.important')}</span>` : ''}${isExpired(n) ? `<span class="badge expired">${t('badge.expired')}</span>` : ''}<span class="muted">${noticeDate(n)}</span></div>
-              <h2 id="dTitle">${esc(n.title)}</h2>
+              <h2 id="dTitle">${esc(noticeTitle(n))}</h2>
               <p class="muted" style="margin:0">${esc(t('d.for', { t: targetLabel(n) }))}${n.expires_at ? ` &middot; ${esc(t('d.valid', { d: fmtDay(n.expires_at) }))}` : ''}</p>
             </div></div>
-          <div class="d-body">${esc(n.body)}</div>
+          <div class="d-body">${esc(noticeBody(n))}</div>
           ${n.link ? `<p><a href="${esc(n.link)}" target="_blank" rel="noopener">${t('d.link')} &rarr;</a></p>` : ''}
           ${n.attachment ? `<div class="attach"><strong>${t('d.attachment')}</strong>
             ${isImageFile(n.attachment) ? `<a href="/uploads/${esc(n.attachment)}" target="_blank" rel="noopener"><img src="/uploads/${esc(n.attachment)}" alt="${esc(n.attachment_name || t('d.attachment'))}"></a>` : ''}
@@ -623,14 +623,14 @@ html[lang="ne"] .btn, html[lang="ne"] .tab { line-height: 1.5; }
             <button class="btn ghost sm" id="dPrint" type="button">${t('d.print')}</button>
             <button class="btn ghost sm" id="dWa" type="button">${t('d.wa')}</button>
           </div>`;
-        document.title = n.title + t('title.suffix');
+        document.title = noticeTitle(n) + t('title.suffix');
         sheet.querySelector('.close').addEventListener('click', closeNotice);
         const url = location.origin + location.pathname + '#/notice/' + n.id;
         $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); toast(t('d.copied')); } catch { toast(t('d.copyFail')); } });
         $('#dPrint').addEventListener('click', () => window.print());
         $('#dWa').addEventListener('click', () => {
-          const short = n.body.length > 200 ? n.body.slice(0, 200) + '...' : n.body;
-          window.open('https://wa.me/?text=' + encodeURIComponent(`${n.is_important ? t('wa.important') : ''}*${n.title}*\n${short}\n${url}`), '_blank', 'noopener');
+          const bd = noticeBody(n), short = bd.length > 200 ? bd.slice(0, 200) + '...' : bd;
+          window.open('https://wa.me/?text=' + encodeURIComponent(`${n.is_important ? t('wa.important') : ''}*${noticeTitle(n)}*\n${short}\n${url}`), '_blank', 'noopener');
         });
         sheet.querySelector('.close').focus();
         // a student's unread count and this card's "Unread" badge update at once
@@ -768,7 +768,7 @@ html[lang="ne"] .btn, html[lang="ne"] .tab { line-height: 1.5; }
     function renderLang() {
       applyStatic();                       // fixed text, placeholders, labels, page language
       fillSemesters(); paintMode(); paintLangButton(); paintAccountButton(); paintLead(); paintBanner(); paintStaff();
-      renderCats(); renderSteps(); loadArchive(); refreshNotify();
+      renderCats(); renderSteps(); loadArchive(); refreshNotify(); fillTicker();
       if (lastData) renderList(lastData);
       fillHero();
       document.title = modal.hidden ? t('title') : document.title;
@@ -837,8 +837,8 @@ html[lang="ne"] .btn, html[lang="ne"] .tab { line-height: 1.5; }
             if (g.measureText(t).width > max && line) { out.push(line); line = w; if (out.length === lines) break; } else line = t; }
           if (out.length < lines && line) out.push(line);
           if (out.length === lines && out.join(' ').length < String(text).trim().length) out[lines - 1] = out[lines - 1].replace(/\s*\S{0,2}$/, '') + '...'; return out; };
-        g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = font(44, '800'); wrap(n.title, 550, 3).forEach((l, i) => g.fillText(l, 44, 148 + i * 54));
-        g.fillStyle = 'rgba(255,255,255,.7)'; g.font = font(26); wrap(n.body, 550, 2).forEach((l, i) => g.fillText(l, 44, 312 + i * 34));
+        g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = font(44, '800'); wrap(I.noticeTitle(n), 550, 3).forEach((l, i) => g.fillText(l, 44, 148 + i * 54));
+        g.fillStyle = 'rgba(255,255,255,.7)'; g.font = font(26); wrap(I.noticeBody(n), 550, 2).forEach((l, i) => g.fillText(l, 44, 312 + i * 34));
         g.fillStyle = accent; g.font = font(26, '700'); g.fillText(I.t('card.read') + ' \u2192', 44, 402);
         const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
       }
