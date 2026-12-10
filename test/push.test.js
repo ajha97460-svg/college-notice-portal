@@ -1,4 +1,4 @@
-import { test, before, after } from 'node:test';
+﻿import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -31,7 +31,7 @@ const call = (path, { method = 'GET', body, auth } = {}) =>
     headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
-const sub = (n = 1) => ({ endpoint: `https://push.example.test/send/${n}`, keys: { p256dh: 'BPubKeyExample', auth: 'authsecret' } });
+const sub = (n = 1) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/test${n}`, keys: { p256dh: 'BPubKeyExample', auth: 'authsecret' } });
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'push-test-'));
@@ -55,6 +55,10 @@ test('subscribe validates input and works without login', async () => {
   assert.equal((await call('/api/push/subscribe', { method: 'POST', body: { subscription: sub(1), category: 'exam' } })).status, 201);
   assert.equal((await call('/api/push/subscribe', { method: 'POST', body: { subscription: sub(1), category: 'exam' } })).status, 201, 'same endpoint updates, not duplicates');
   assert.equal((await call('/api/push/subscribe', { method: 'POST', body: { subscription: { endpoint: 'http://insecure.test/x', keys: { p256dh: 'a', auth: 'b' } } } })).status, 400);
+  // only real browser push services are accepted (no server-side requests to arbitrary addresses)
+  for (const bad of ['https://internal.example/x', 'https://localhost/x', 'https://fcm.googleapis.com.evil.test/x', 'https://user:pw@fcm.googleapis.com/x']) {
+    assert.equal((await call('/api/push/subscribe', { method: 'POST', body: { subscription: { endpoint: bad, keys: { p256dh: 'a', auth: 'b' } } } })).status, 400, bad);
+  }
   assert.equal((await call('/api/push/subscribe', { method: 'POST', body: { subscription: { endpoint: 'https://x.test/1' } } })).status, 400);
   assert.equal((await call('/api/push/subscribe', { method: 'POST', body: { subscription: sub(2), category: 'bad' } })).status, 400);
   assert.equal((await call('/api/push/subscribe', { method: 'POST', body: { subscription: sub(2), semester: 9 } })).status, 400);
@@ -86,3 +90,4 @@ test('"since" returns only newer notices', async () => {
   const past = (await (await call('/api/notices?since=2000-01-01 00:00:00')).json()).total;
   assert.equal(past, all);
 });
+

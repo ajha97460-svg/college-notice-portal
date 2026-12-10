@@ -26,6 +26,10 @@ app.use((req, res, next) => {
 
 // Pages and API answers that depend on who is logged in must never be cached or restored from the back button.
 app.use((req, res, next) => {
+  // Basic hardening headers on every response.
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'same-origin');
   if (req.path.startsWith('/api/') || req.path === '/admin.html' || req.path === '/student.html') {
     res.setHeader('Cache-Control', 'no-store');
   }
@@ -48,7 +52,8 @@ const STUDENT_CODE = process.env.STUDENT_CODE || 'college2026'; // the college s
 
 // ---- login rate limit: 5 failed attempts per IP, then locked for 10 minutes ----
 const MAX_FAILS = 5;
-const LOCK_MS = 10 * 60 * 1000;
+const LOCK_MS = Number(process.env.LOGIN_LOCK_MS) || 10 * 60 * 1000;
+const SESSION_MS = Number(process.env.SESSION_MS) || 12 * 60 * 60 * 1000; // logins expire after 12 hours
 const attempts = new Map();
 const isLocked = ip => {
   const a = attempts.get(ip);
@@ -56,13 +61,26 @@ const isLocked = ip => {
 };
 function recordFail(ip) {
   const a = attempts.get(ip);
-  const count = a && a.until > Date.now() - LOCK_MS ? a.count + 1 : 1;
-  attempts.set(ip, { count, until: Date.now() + LOCK_MS });
+  const windowOpen = !!a && a.until > Date.now(); // once the lock time has passed, counting starts again from 1
+  attempts.set(ip, { count: windowOpen ? a.count + 1 : 1, until: Date.now() + LOCK_MS });
+}
+
+// Sessions live in memory and expire, so a stolen or forgotten token stops working.
+function openSession(map, data) {
+  const token = crypto.randomBytes(24).toString('hex');
+  map.set(token, { ...data, exp: Date.now() + SESSION_MS });
+  return token;
+}
+function readSession(map, token) {
+  const s = map.get(token);
+  if (!s) return undefined;
+  if (s.exp < Date.now()) { map.delete(token); return undefined; }
+  return s;
 }
 
 const tokenOf = req => (req.headers.authorization || '').replace('Bearer ', '');
-const currentUser = req => sessions.get(tokenOf(req));
-const currentStudent = req => studentSessions.get(String(req.headers['x-student-token'] || ''));
+const currentUser = req => readSession(sessions, tokenOf(req));
+const currentStudent = req => readSession(studentSessions, String(req.headers['x-student-token'] || ''));
 function requireStudent(req, res, next) {
   const st = currentStudent(req);
   if (!st) return res.status(401).json({ error: 'Student login required' });
@@ -148,8 +166,7 @@ app.post('/api/login', (req, res) => {
     return res.status(401).json({ error: 'Wrong username or password' });
   }
   attempts.delete(ip);
-  const token = crypto.randomBytes(24).toString('hex');
-  sessions.set(token, { id: user.id, username: user.username, role: user.role });
+  const token = openSession(sessions, { id: user.id, username: user.username, role: user.role });
   res.json({ token, username: user.username, role: user.role });
 });
 
@@ -172,9 +189,7 @@ function unreadCount(student) {
   ).get(student.department, student.semester, student.id).c;
 }
 function startStudentSession(student) {
-  const token = crypto.randomBytes(24).toString('hex');
-  studentSessions.set(token, { id: student.id, student_id: student.student_id, name: student.name });
-  return token;
+  return openSession(studentSessions, { id: student.id, student_id: student.student_id, name: student.name });
 }
 
 app.post('/api/student/register', (req, res) => {
@@ -321,10 +336,19 @@ const EFFECTIVE_DATE = 'COALESCE(notice_date, date(created_at))';
 // ---- push notifications (no login: the browser keeps an anonymous subscription) ----
 app.get('/api/push/key', (req, res) => res.json({ key: publicKey }));
 
+// Only real browser push services are accepted, so nobody can make this server send requests to arbitrary addresses.
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)+push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)+notify\.windows\.com)$/;
+function isPushEndpoint(ep) {
+  try {
+    const u = new URL(ep);
+    return u.protocol === 'https:' && !u.username && !u.password && PUSH_HOSTS.test(u.hostname);
+  } catch { return false; }
+}
+
 app.post('/api/push/subscribe', (req, res) => {
   const { subscription, category, department, semester } = req.body || {};
   const ep = subscription?.endpoint, k = subscription?.keys;
-  if (typeof ep !== 'string' || !/^https:\/\//.test(ep) || ep.length > 600 || !k || typeof k.p256dh !== 'string' || typeof k.auth !== 'string') {
+  if (typeof ep !== 'string' || !isPushEndpoint(ep) || ep.length > 600 || !k || typeof k.p256dh !== 'string' || typeof k.auth !== 'string') {
     return res.status(400).json({ error: 'Invalid subscription' });
   }
   if (category && !CATEGORIES.includes(category)) return res.status(400).json({ error: 'Invalid category' });
