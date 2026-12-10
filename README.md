@@ -121,7 +121,7 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 ## Team and ownership
 | Member | Role |
 |---|---|
-| Ankit Kumar Jha (captain) | Led the project: chose the approach and features, gave the instructions to the AI assistant, decided what to keep, ran and tested the application, and manages the GitHub repository and the git history (commits are made under his account). Collects the bug reports and makes the updates. |
+| Ankit Kumar Jha (captain) | Led the project: chose the approach and features, write the base codes, gave the instructions to the AI assistant, ran and tested the application, and manages the GitHub repository and the git history (commits are made under his account). Collects the bug reports and makes the updates. |
 | Krishna Kumar Singh | Backend and database: tests and reports bugs in the server and the data. |
 | Pralisha Bista | Pages and design (frontend): tests and reports bugs in the screens and on phones. |
 | Nitisha Joshi | Testing and notifications: tests everything and reports bugs. |
