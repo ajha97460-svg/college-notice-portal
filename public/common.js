@@ -17,6 +17,33 @@ export function fmtDay(ymd) {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+// The date shown on a notice: the admin's notice date if set, otherwise the publish date.
+export function noticeDate(n) {
+  return n.notice_date ? fmtDay(n.notice_date) : fmtDate(n.created_at);
+}
+
+export const MAX_UPLOAD_MB = 5;
+export const isImageFile = file => /\.(png|jpg|webp)$/.test(file || '');
+
+// Uploads a PDF/PNG/JPG/WebP and returns { file, name } to attach to a notice.
+export async function uploadFile(fileObj) {
+  if (fileObj.size > MAX_UPLOAD_MB * 1024 * 1024) throw new Error(`File too large (max ${MAX_UPLOAD_MB} MB)`);
+  const token = localStorage.getItem('adminToken');
+  let res;
+  try {
+    res = await fetch('/api/upload?name=' + encodeURIComponent(fileObj.name), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', Authorization: `Bearer ${token}` },
+      body: fileObj,
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection and try again.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+  return data;
+}
+
 export function monthLabel(ym) {
   const [y, m] = ym.split('-');
   return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });

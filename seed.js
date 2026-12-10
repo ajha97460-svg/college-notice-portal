@@ -1,4 +1,4 @@
-﻿import { db } from './db.js';
+import { db, hashPassword } from './db.js';
 
 // [title, body, category, important, created_at, department, semester, expires_at]
 const samples = [
@@ -21,9 +21,16 @@ if (count > 0) {
   console.log(`Database already has ${count} notices; skipping seed.`);
 } else {
   const insert = db.prepare(
-    `INSERT INTO notices (title, body, category, is_important, created_at, department, semester, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO notices (title, body, category, is_important, created_at, department, semester, expires_at, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'admin')`
   );
   for (const s of samples) insert.run(...s);
   console.log(`Seeded ${samples.length} sample notices.`);
+}
+
+// Demo staff account (teacher): can publish and edit only their own notices.
+if (!db.prepare('SELECT id FROM admins WHERE username = ?').get('teacher')) {
+  db.prepare("INSERT INTO admins (username, password_hash, role) VALUES (?, ?, 'staff')")
+    .run('teacher', hashPassword('teacher123'));
+  console.log('Created demo staff account: teacher / teacher123');
 }

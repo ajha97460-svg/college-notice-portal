@@ -10,7 +10,7 @@
   <div id="header"></div>
   <main>
     <section id="loginView" hidden>
-      <h2>Admin login</h2>
+      <h2>Staff login</h2>
       <form class="panel" id="loginForm">
         <label>Username <input name="username" required autocomplete="username"></label>
         <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
@@ -22,7 +22,10 @@
     <section id="adminView" hidden>
       <div class="row" style="justify-content: space-between">
         <h2 id="formTitle">Publish a notice</h2>
-        <button class="secondary" id="logout">Log out</button>
+        <div class="row">
+          <span class="muted" id="whoami"></span>
+          <button class="secondary" id="logout">Log out</button>
+        </div>
       </div>
       <form class="panel" id="noticeForm">
         <label>Title <input name="title" required maxlength="150"></label>
@@ -35,11 +38,13 @@
               <option value="event">Event</option>
             </select>
           </label>
+          <label>Notice date (optional)
+            <input name="notice_date" type="date">
+          </label>
           <label style="grid-auto-flow: column; align-items: center; gap: 8px">
             <input type="checkbox" name="is_important"> Mark as important
           </label>
         </div>
-        <label>Related link (optional) <input name="link" type="url" placeholder="https://..."></label>
         <div class="row">
           <label>Department
             <select name="department"><option value="">All departments</option></select>
@@ -51,6 +56,11 @@
             <input name="expires_at" type="date">
           </label>
         </div>
+        <label>Related link (optional) <input name="link" type="url" placeholder="https://..."></label>
+        <label>Attachment (optional: PDF, PNG, JPG or WebP, max 5 MB)
+          <input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp">
+        </label>
+        <div id="currentFile" class="muted" hidden></div>
         <div class="error" id="formError"></div>
         <div class="row">
           <button id="saveBtn">Publish</button>
@@ -58,78 +68,132 @@
         </div>
       </form>
 
-      <h3>Published notices</h3>
+      <h3>Notices</h3>
       <div id="adminList"></div>
+
+      <section id="staffView" hidden>
+        <h3>Staff accounts (admin only)</h3>
+        <form class="panel" id="staffForm">
+          <div class="row">
+            <label>Username <input name="username" required minlength="3" maxlength="30" autocomplete="off"></label>
+            <label>Password <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+            <label>Role
+              <select name="role">
+                <option value="staff">Staff (own notices only)</option>
+                <option value="admin">Admin (everything)</option>
+              </select>
+            </label>
+          </div>
+          <div class="error" id="staffError"></div>
+          <div class="row"><button>Add account</button></div>
+        </form>
+        <div id="staffList"></div>
+      </section>
     </section>
   </main>
   <script type="module">
-    import { esc, fmtDate, fmtDay, api, header, targetLabel, isExpired, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { esc, fmtDay, noticeDate, api, header, targetLabel, isExpired, uploadFile, DEPARTMENTS, SEMESTERS } from '/common.js';
     document.getElementById('header').innerHTML = header('admin');
 
     const loginView = document.getElementById('loginView');
     const adminView = document.getElementById('adminView');
+    const staffView = document.getElementById('staffView');
     const form = document.getElementById('noticeForm');
     const formError = document.getElementById('formError');
+    const currentFileEl = document.getElementById('currentFile');
     let editingId = null;
+    let me = null;          // { username, role }
+    let currentFile = null; // { file, name } already attached to the notice being edited
+    let removeFile = false;
 
     form.elements.department.innerHTML += DEPARTMENTS.map(d => `<option>${esc(d)}</option>`).join('');
     form.elements.semester.innerHTML += SEMESTERS.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
 
-    function show(loggedIn) { loginView.hidden = loggedIn; adminView.hidden = !loggedIn; if (loggedIn) loadList(); }
-    show(!!localStorage.getItem('adminToken'));
+    async function start() {
+      if (!localStorage.getItem('adminToken')) return showLogin();
+      try { me = await api('/api/me'); showAdmin(); }
+      catch { localStorage.removeItem('adminToken'); showLogin(); }
+    }
+    function showLogin() { loginView.hidden = false; adminView.hidden = true; }
+    function showAdmin() {
+      loginView.hidden = true; adminView.hidden = false;
+      document.getElementById('whoami').textContent = `${me.username} (${me.role})`;
+      staffView.hidden = me.role !== 'admin';
+      loadList();
+      if (me.role === 'admin') loadStaff();
+    }
+    start();
 
     document.getElementById('loginForm').addEventListener('submit', async e => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(e.target));
       try {
-        const { token } = await api('/api/login', { method: 'POST', body: JSON.stringify(data) });
-        localStorage.setItem('adminToken', token);
+        const res = await api('/api/login', { method: 'POST', body: JSON.stringify(data) });
+        localStorage.setItem('adminToken', res.token);
+        me = { username: res.username, role: res.role };
         document.getElementById('loginError').textContent = '';
-        show(true);
+        e.target.reset();
+        showAdmin();
       } catch (err) { document.getElementById('loginError').textContent = err.message; }
     });
 
     document.getElementById('logout').addEventListener('click', async () => {
       try { await api('/api/logout', { method: 'POST' }); } catch {}
-      localStorage.removeItem('adminToken'); show(false);
+      localStorage.removeItem('adminToken'); me = null; resetForm(); showLogin();
     });
 
+    function showCurrentFile() {
+      if (currentFile && !removeFile) {
+        currentFileEl.hidden = false;
+        currentFileEl.innerHTML = `Current attachment: <a href="/uploads/${esc(currentFile.file)}" target="_blank" rel="noopener">${esc(currentFile.name)}</a>
+          &nbsp;<label style="display:inline"><input type="checkbox" id="removeBox"> remove it</label>`;
+        document.getElementById('removeBox').addEventListener('change', e => { removeFile = e.target.checked; });
+      } else { currentFileEl.hidden = true; currentFileEl.innerHTML = ''; }
+    }
+
     function resetForm() {
-      editingId = null; form.reset();
+      editingId = null; currentFile = null; removeFile = false; form.reset();
       document.getElementById('formTitle').textContent = 'Publish a notice';
       document.getElementById('saveBtn').textContent = 'Publish';
       document.getElementById('cancelEdit').hidden = true;
-      formError.textContent = '';
+      formError.textContent = ''; showCurrentFile();
     }
     document.getElementById('cancelEdit').addEventListener('click', resetForm);
+
+    function handleAuthError(err) {
+      if (/login required/i.test(err.message)) { localStorage.removeItem('adminToken'); showLogin(); }
+    }
 
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const fd = new FormData(form);
-      const payload = {
-        title: fd.get('title'), body: fd.get('body'), category: fd.get('category'),
-        link: fd.get('link'), is_important: fd.get('is_important') === 'on',
-        department: fd.get('department'), semester: fd.get('semester'), expires_at: fd.get('expires_at'),
-      };
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true; formError.textContent = '';
       try {
+        let attachment = currentFile && !removeFile ? currentFile : null;
+        const picked = form.elements.file.files[0];
+        if (picked) attachment = await uploadFile(picked);
+        const payload = {
+          title: fd.get('title'), body: fd.get('body'), category: fd.get('category'),
+          link: fd.get('link'), is_important: fd.get('is_important') === 'on',
+          department: fd.get('department'), semester: fd.get('semester'),
+          expires_at: fd.get('expires_at'), notice_date: fd.get('notice_date'),
+          attachment: attachment ? attachment.file : '', attachment_name: attachment ? attachment.name : '',
+        };
         await api(editingId ? `/api/notices/${editingId}` : '/api/notices',
           { method: editingId ? 'PUT' : 'POST', body: JSON.stringify(payload) });
         resetForm(); loadList();
-      } catch (err) {
-        if (/login required/i.test(err.message)) { localStorage.removeItem('adminToken'); show(false); }
-        formError.textContent = err.message;
-      }
+      } catch (err) { handleAuthError(err); formError.textContent = err.message; }
+      finally { btn.disabled = false; }
     });
 
+    const canModify = n => me && (me.role === 'admin' || n.created_by === me.username);
+
     async function loadList() {
-      let notices;
-      try {
-        notices = (await api('/api/notices?expired=1&limit=100')).items;
-      } catch (err) {
-        document.getElementById('adminList').innerHTML = `<div class="empty error">${esc(err.message)}</div>`;
-        return;
-      }
       const el = document.getElementById('adminList');
+      let notices;
+      try { notices = (await api('/api/notices?expired=1&limit=100')).items; }
+      catch (err) { handleAuthError(err); el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; return; }
       if (!notices.length) { el.innerHTML = '<div class="empty">No notices yet.</div>'; return; }
       el.innerHTML = notices.map(n => `
         <div class="admin-item">
@@ -137,12 +201,14 @@
             <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
             ${n.is_important ? '<span class="badge important">Important</span>' : ''}
             ${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}
-            <strong>${esc(n.title)}</strong> <span class="meta">${fmtDate(n.created_at)}</span>
-            <div class="meta">${esc(targetLabel(n))}${n.expires_at ? ` &middot; hides after ${fmtDay(n.expires_at)}` : ''} &middot; ${n.views} view${n.views === 1 ? '' : 's'}</div>
+            <strong>${esc(n.title)}</strong> <span class="meta">${noticeDate(n)}</span>
+            <div class="meta">${esc(targetLabel(n))}${n.expires_at ? ` &middot; hides after ${fmtDay(n.expires_at)}` : ''}
+              &middot; ${n.views} view${n.views === 1 ? '' : 's'}${n.attachment ? ' &middot; &#128206; attachment' : ''}
+              &middot; by ${esc(n.created_by || 'unknown')}</div>
           </div>
           <div class="row">
-            <button class="secondary" data-edit="${n.id}">Edit</button>
-            <button class="danger" data-del="${n.id}">Delete</button>
+            ${canModify(n) ? `<button class="secondary" data-edit="${n.id}">Edit</button>
+            <button class="danger" data-del="${n.id}">Delete</button>` : '<span class="muted">view only</span>'}
           </div>
         </div>`).join('');
       el._notices = notices;
@@ -153,12 +219,15 @@
       const editId = e.target.dataset.edit, delId = e.target.dataset.del;
       if (editId) {
         const n = el._notices.find(x => x.id === Number(editId));
+        resetForm();
         editingId = n.id;
-        form.elements.title.value = n.title; form.elements.body.value = n.body; form.elements.category.value = n.category;
-        form.elements.link.value = n.link || ''; form.elements.is_important.checked = !!n.is_important;
-        form.elements.department.value = n.department || '';
-        form.elements.semester.value = n.semester || '';
-        form.elements.expires_at.value = n.expires_at || '';
+        const f = form.elements;
+        f.title.value = n.title; f.body.value = n.body; f.category.value = n.category;
+        f.link.value = n.link || ''; f.is_important.checked = !!n.is_important;
+        f.department.value = n.department || ''; f.semester.value = n.semester || '';
+        f.expires_at.value = n.expires_at || ''; f.notice_date.value = n.notice_date || '';
+        currentFile = n.attachment ? { file: n.attachment, name: n.attachment_name || n.attachment } : null;
+        showCurrentFile();
         document.getElementById('formTitle').textContent = 'Edit notice';
         document.getElementById('saveBtn').textContent = 'Save changes';
         document.getElementById('cancelEdit').hidden = false;
@@ -166,7 +235,36 @@
       }
       if (delId && confirm('Delete this notice?')) {
         try { await api(`/api/notices/${delId}`, { method: 'DELETE' }); loadList(); }
-        catch (err) { formError.textContent = err.message; }
+        catch (err) { handleAuthError(err); formError.textContent = err.message; }
+      }
+    });
+
+    // ---- staff accounts (admin only) ----
+    async function loadStaff() {
+      const el = document.getElementById('staffList');
+      try {
+        const users = await api('/api/staff');
+        el.innerHTML = users.map(u => `
+          <div class="admin-item">
+            <div><strong>${esc(u.username)}</strong> <span class="badge ${u.role === 'admin' ? 'important' : 'general'}">${esc(u.role)}</span></div>
+            ${u.username === me.username ? '<span class="muted">you</span>' : `<button class="danger" data-user="${u.id}">Delete</button>`}
+          </div>`).join('');
+      } catch (err) { el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; }
+    }
+    document.getElementById('staffForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      const errEl = document.getElementById('staffError');
+      try {
+        await api('/api/staff', { method: 'POST', body: JSON.stringify(data) });
+        errEl.textContent = ''; e.target.reset(); loadStaff();
+      } catch (err) { errEl.textContent = err.message; }
+    });
+    document.getElementById('staffList').addEventListener('click', async e => {
+      const id = e.target.dataset.user;
+      if (id && confirm('Delete this account?')) {
+        try { await api(`/api/staff/${id}`, { method: 'DELETE' }); loadStaff(); }
+        catch (err) { document.getElementById('staffError').textContent = err.message; }
       }
     });
   </script>

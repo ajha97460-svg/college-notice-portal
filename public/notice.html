@@ -13,7 +13,7 @@
     <div id="detail"><div class="empty">Loading...</div></div>
   </main>
   <script type="module">
-    import { esc, fmtDate, fmtDay, api, header, targetLabel, isExpired, markSeen } from '/common.js';
+    import { esc, noticeDate, fmtDay, api, header, targetLabel, isExpired, markSeen, isImageFile } from '/common.js';
     document.getElementById('header').innerHTML = header();
     const box = document.getElementById('detail');
     const id = new URLSearchParams(location.search).get('id');
@@ -27,12 +27,18 @@
             <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
             ${n.is_important ? '<span class="badge important">Important</span>' : ''}
             ${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}
-            <span>Published ${fmtDate(n.created_at)}</span>
+            <span>Date: ${noticeDate(n)}</span>
           </div>
           <h1>${esc(n.title)}</h1>
           <p class="muted">For: ${esc(targetLabel(n))}${n.expires_at ? ` &middot; Valid until ${fmtDay(n.expires_at)}` : ''}</p>
           <div class="body">${esc(n.body)}</div>
           ${n.link ? `<p><a href="${esc(n.link)}" target="_blank" rel="noopener">Open related link</a></p>` : ''}
+          ${n.attachment ? `
+            <div class="attachment">
+              <h3>Attachment</h3>
+              ${isImageFile(n.attachment) ? `<a href="/uploads/${esc(n.attachment)}" target="_blank" rel="noopener"><img src="/uploads/${esc(n.attachment)}" alt="${esc(n.attachment_name)}"></a>` : ''}
+              <p><a href="/uploads/${esc(n.attachment)}" target="_blank" rel="noopener" download="${esc(n.attachment_name || n.attachment)}">Download ${esc(n.attachment_name || n.attachment)}</a></p>
+            </div>` : ''}
           <div class="row no-print" style="margin-top:16px">
             <button class="secondary" id="copy">Copy link</button>
             <button class="secondary" id="print">Print</button>

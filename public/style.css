@@ -64,3 +64,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .toolbar > * { min-width: 0; }
 img, input, select, textarea { max-width: 100%; }
 .card { overflow-wrap: anywhere; }
+
+.attachment { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 8px; }
+.attachment img { max-width: 100%; max-height: 420px; border-radius: 8px; border: 1px solid var(--line); }

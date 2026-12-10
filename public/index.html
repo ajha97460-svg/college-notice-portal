@@ -27,7 +27,7 @@
     <div class="pager" id="pager"></div>
   </main>
   <script type="module">
-    import { esc, fmtDate, monthLabel, api, header, targetLabel, isNew, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { esc, noticeDate, monthLabel, api, header, targetLabel, isNew, DEPARTMENTS, SEMESTERS } from '/common.js';
     document.getElementById('header').innerHTML = header();
 
     const state = { q: '', category: '', month: '', department: '', semester: '', page: 1 };
@@ -55,8 +55,9 @@
               <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
               ${n.is_important ? '<span class="badge important">Important</span>' : ''}
               ${isNew(n) ? '<span class="badge new">New</span>' : ''}
-              <span>${fmtDate(n.created_at)}</span>
+              <span>${noticeDate(n)}</span>
               <span>&middot; ${esc(targetLabel(n))}</span>
+              ${n.attachment ? '<span title="Has an attachment">&#128206; Attachment</span>' : ''}
             </div>
             <h3>${esc(n.title)}</h3>
             <p>${esc(n.body.length > 140 ? n.body.slice(0, 140) + '...' : n.body)}</p>
