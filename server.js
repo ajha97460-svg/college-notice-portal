@@ -39,7 +39,11 @@ app.use((req, res, next) => {
 app.use('/vendor/three', express.static(path.resolve('node_modules/three/build'), { maxAge: '1d' }));
 // The page font (Plus Jakarta Sans, SIL Open Font Licence) is also served from node_modules, so no Google Fonts or internet is needed.
 app.use('/vendor/fonts', express.static(path.resolve('node_modules/@fontsource-variable/plus-jakarta-sans/files'), { maxAge: '7d' }));
-app.use(express.static('public'));
+// The 3D student page is the home page. The older design stays at /classic. Old notice links (RSS, push) open the new notice window.
+app.get('/', (req, res) => res.sendFile(path.resolve('public/new.html')));
+app.get('/classic', (req, res) => res.sendFile(path.resolve('public/index.html')));
+app.get('/notice.html', (req, res, next) => (/^\d+$/.test(String(req.query.id || '')) ? res.redirect(302, '/#/notice/' + req.query.id) : next()));
+app.use(express.static('public', { index: false }));
 app.use('/uploads', express.static(UPLOAD_DIR, {
   setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff'),
 }));

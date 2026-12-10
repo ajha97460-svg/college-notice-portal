@@ -265,3 +265,11 @@ test('the new 3D student page is served', async () => {
   assert.match(res.headers.get('content-type'), /html/);
   assert.match(await res.text(), /College Notice Board/);
 });
+
+test('the 3D page is the home page; the old design is at /classic; old notice links open the new window', async () => {
+  assert.match(await (await fetch(`${base}/`)).text(), /id="bg3d"/);
+  assert.match(await (await fetch(`${base}/classic`)).text(), /hero2/);
+  const res = await fetch(`${base}/notice.html?id=7`, { redirect: 'manual' });
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('location'), '/#/notice/7');
+});

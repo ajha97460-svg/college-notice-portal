@@ -399,7 +399,7 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
       <div><img src="/logo.png" alt="College Notice Board logo" width="117" height="80"><p>One place for every exam date, event and announcement, so no student misses what matters.</p></div>
       <div><h4>Explore</h4><a href="#notices">All notices</a><a href="#how">How it works</a><a href="/feed.xml">RSS feed</a></div>
       <div><h4>For staff</h4><a href="/admin.html">Staff login</a><a href="/admin.html">Publish a notice</a></div>
-      <div><h4>About</h4><a href="/">Classic view</a><span class="muted">IT Fest Hackathon 2026</span></div>
+      <div><h4>About</h4><a href="/classic">Classic view</a><span class="muted">IT Fest Hackathon 2026</span></div>
     </div>
     <div class="foot-bottom">Built for students and staff. Works on phones, tablets and computers.</div>
   </footer>
@@ -593,7 +593,7 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
 
     // ---------- student account ----------
     const acct = $('#acctModal'), acctSheet = $('#acctSheet');
-    function paintAccountButton() { $('#acctBtn').textContent = me ? `Hi, ${me.name.split(' ')[0]}${me.unread ? ' (' + me.unread + ')' : ''}` : 'Student login'; }
+    function paintAccountButton() { if ($('#acctBtn').tagName === 'A') return; $('#acctBtn').textContent = me ? `Hi, ${me.name.split(' ')[0]}${me.unread ? ' (' + me.unread + ')' : ''}` : 'Student login'; }
     async function refreshMe(applyFilters) {
       if (!studentToken()) { me = null; paintAccountButton(); return; }
       try { me = await api('/api/student/me'); if (applyFilters) { state.department = me.department; state.semester = String(me.semester); $('#department').value = me.department; $('#semester').value = String(me.semester); $('#nDepartment').value = me.department; $('#nSemester').value = String(me.semester); } }
@@ -685,10 +685,21 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
     nOff.addEventListener('click', async () => { await unsubscribe(); nStatus.textContent = 'Notifications are off.'; refreshNotify(); });
     $('#heroNotify').addEventListener('click', () => { const b = $('#notifyBox'); b.open = true; goTo('#notices'); setTimeout(() => b.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); });
 
+    // ---------- logged-in staff see Dashboard instead of Student login ----------
+    async function staffCheck() {
+      const token = localStorage.getItem('adminToken'); if (!token) return;
+      let ok = false;
+      try { ok = (await fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } })).status !== 401; } catch { return; }
+      if (!ok) { localStorage.removeItem('adminToken'); return; }
+      const b = $('#acctBtn'); const a = document.createElement('a');
+      a.id = 'acctBtn'; a.className = b.className; a.href = '/admin.html'; a.textContent = 'Dashboard'; b.replaceWith(a);
+      document.querySelectorAll('footer a[href="/admin.html"]').forEach(x => { x.textContent = 'Dashboard'; });
+    }
+
     // ---------- start ----------
     (async function start() {
       await refreshMe(true);
-      refreshNotify(); showWhatsNew(); loadArchive(); load(); fillHero(); fillTicker(); fillCounts();
+      staffCheck(); refreshNotify(); showWhatsNew(); loadArchive(); load(); fillHero(); fillTicker(); fillCounts();
       route();                                    // a shared link such as #/notice/5 opens straight away
       document.documentElement.dataset.ready = '1';
     })();
