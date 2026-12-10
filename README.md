@@ -25,7 +25,7 @@ Additional features:
 ```
 Browser (HTML + CSS + JavaScript pages)
    |  fetch() JSON over HTTP
-Express server (server.js)  ->  routes, validation, roles, rate limit, uploads
+Express server (server.js + routes/ + lib/)  ->  routes, validation, roles, rate limit, uploads
    |            |
  db.js        push.js + match.js
  SQLite       web push to subscribed browsers
@@ -36,7 +36,14 @@ Express server (server.js)  ->  routes, validation, roles, rate limit, uploads
 ### Backend
 | File | Responsibility |
 |---|---|
-| `server.js` | All HTTP routes (about 26): login and sessions, staff and student accounts, notices (list, search, filter, archive, details, create, edit, delete), uploads, dashboard stats, push subscription, RSS feed. Also input validation, role checks and the login rate limit. |
+| `server.js` (93 lines) | Sets the server up: security headers, request log, static pages, then connects the route files below. |
+| `routes/auth.js` | Staff login, "who am I", logout. |
+| `routes/students.js` | Student register, login, profile, read tracking; the admin's student list, add and remove. |
+| `routes/staff.js` | Staff accounts (admin only; the admin can add staff only). |
+| `routes/notices.js` | List, search, filter, archive, details, create, edit, delete. |
+| `routes/uploads.js`, `routes/push.js`, `routes/feed.js`, `routes/stats.js` | Attachments, push subscriptions, the RSS feed, dashboard numbers. |
+| `lib/config.js`, `lib/auth.js` | Settings; sessions, the 5-attempt login lock and the guards that check who may do what. |
+| `lib/validate.js`, `lib/files.js` | Notice validation; upload type check by content and safe file names. |
 | `db.js` | Opens the SQLite database, creates the tables (`notices`, `admins`, `students`, `notice_reads`, `push_subs`), adds missing columns on old databases, password hashing (scrypt). |
 | `push.js`, `match.js` | Sends a browser push when a notice is published, only to subscribers whose choices match (category, department, semester). |
 | `seed.js` | Sample notices and demo accounts. |
@@ -124,12 +131,12 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 | Task | What AI did | Files / modules |
 |---|---|---|
 | Project setup and stack | Proposed the stack and structure | `package.json`, `.gitignore`, `README.md` |
-| Database and REST API | Wrote the schema, routes, validation, roles, rate limit, password hashing, sessions | `db.js`, `server.js`, `seed.js` |
-| Notices, search, archive, targeting, expiry | Wrote the list, filters, pagination, archive, details and edit logic | `server.js`, `public/index.html`, `public/notice.html` |
-| Attachments and notice date | Wrote the upload checks and the date field | `server.js`, `db.js`, `public/admin.html`, `public/notice.html` |
-| Admin dashboard and accounts | Wrote login, publish/edit/delete, stats cards, staff and student management | `public/admin.html`, `server.js` |
-| Student accounts | Wrote registration, admin-added students, login, read tracking, personalised feed | `server.js`, `db.js`, `public/student.html`, `public/index.html` |
-| Notifications | Wrote push subscriptions, the service worker, the banner, RSS and WhatsApp share | `push.js`, `match.js`, `public/push.js`, `public/sw.js`, `server.js` |
+| Database and REST API | Wrote the schema, routes, validation, roles, rate limit, password hashing, sessions | `db.js`, `server.js`, `routes/*`, `lib/*`, `seed.js` |
+| Notices, search, archive, targeting, expiry | Wrote the list, filters, pagination, archive, details and edit logic | `routes/notices.js`, `lib/validate.js`, `public/index.html`, `public/notice.html` |
+| Attachments and notice date | Wrote the upload checks and the date field | `routes/uploads.js`, `lib/files.js`, `db.js`, `public/admin.html`, `public/notice.html` |
+| Admin dashboard and accounts | Wrote login, publish/edit/delete, stats cards, staff and student management | `public/admin.html`, `routes/staff.js`, `routes/stats.js`, `routes/auth.js` |
+| Student accounts | Wrote registration, admin-added students, login, read tracking, personalised feed | `routes/students.js`, `db.js`, `public/student.html`, `public/index.html` |
+| Notifications | Wrote push subscriptions, the service worker, the banner, RSS and WhatsApp share | `push.js`, `match.js`, `public/push.js`, `public/sw.js`, `routes/push.js`, `routes/feed.js` |
 | Front-end design and themes | Wrote the design system, six themes, contrast fixes, layout, animations and the footer and header | `public/style.css`, `public/common.js`, `public/*.html` |
 | 3D scenes and the student home page | Wrote the three.js scenes (crystal core, notice cards, particles, interaction), the fullscreen student page with Day/Night, notice windows and in-page student login, and the fallbacks | `public/new.html`, `public/hero3d.js`, `server.js` (serves the library and the pages) |
 | Automated tests | Wrote the API tests (49) | `test/api.test.js`, `test/push.test.js`, `test/student.test.js`, `test/security.test.js` |
@@ -142,7 +149,7 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 **Other notes:** `.gitignore` was copied from a generic ignore-file template prepared before the event; it contains no project code. The logo image was supplied by the team. No code was copied from other projects.
 
 ## What we would improve
-- Split `server.js` into route modules, and add an architecture note
+- A short architecture note with a request walk-through, and an audit log of who changed which notice
 - Email and SMS alerts, a Nepali/English language switch
 - Student ID verification against the college's records, and persistent sessions
 - PostgreSQL for large colleges

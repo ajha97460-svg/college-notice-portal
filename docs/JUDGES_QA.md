@@ -87,7 +87,7 @@ For the 3D hero. It is a standard, MIT-licensed library. We serve it from our ow
 No. The orbiting cards are your real latest notices, drawn from live data, and clicking one opens it. It also falls back to the logo on devices without WebGL.
 
 **C7. What is the folder structure?**
-`server.js`, `db.js`, `push.js`, `match.js`, `seed.js` for the backend; `public/` for the pages, scripts and styles; `test/` for the 48 tests; `docs/` for diagrams, slides and the report.
+`server.js` (setup), `routes/` (one file per topic), `lib/` (settings, login guards, validation, file checks), `db.js`, `push.js`, `match.js`, `seed.js` for the backend; `public/` for the pages, scripts and styles; `test/` for the 49 tests; `docs/` for diagrams, slides and the report.
 
 **C8. Which libraries did you use and why?**
 express (server), web-push (browser push), three (3D), and the Plus Jakarta Sans font package. Everything else is built into Node: `node:sqlite`, `node:crypto`, `node:test`. All are listed in the README.
@@ -96,7 +96,7 @@ express (server), web-push (browser push), three (3D), and the Plus Jakarta Sans
 No. The library and font are served from the project. Only browser push needs the browser's own push service, which needs internet.
 
 **C10. What is the weakest part of your architecture?**
-`server.js` has 26 routes in one file of about 560 lines. Splitting it into route modules is our first improvement. We can explain every route, and the tests cover them.
+The 26 routes are spread over eight small files in `routes/`, with shared code in `lib/`, so `server.js` is only about 90 lines. The weak spots left are in-memory sessions, no password reset, and no real foreign keys. We can explain every route, and the 49 tests cover them.
 
 ---
 
@@ -158,7 +158,7 @@ When a logged-in student opens a notice, a row is added to `notice_reads` (ignor
 The API answers with a JSON error and a proper status: 400 bad input, 401 not logged in, 403 not allowed, 404 not found, 409 duplicate, 413 file too large, 429 too many attempts. Unknown API addresses also answer in JSON.
 
 **E8. Is the API documented?**
-The routes are in `server.js` with comments, and the README describes the files. A formal API document (for example OpenAPI) is a possible next step.
+The routes are in `routes/` with comments, and the README describes each file. A formal API document (for example OpenAPI) is a possible next step.
 
 ---
 
@@ -375,7 +375,7 @@ Core five features first, then extras, then polish, tests, diagrams, slides and 
 Pick a true one: for example bugs found late such as dashboard data reappearing after logout, or the first 3D scene that did not render until we fixed a clash.
 
 **L5. What would you do differently?**
-Split `server.js` into modules from the start, write the team's own commits earlier, and test on real phones sooner.
+Start with the route modules from day one, write the team's own commits earlier, and test on real phones sooner.
 
 ---
 

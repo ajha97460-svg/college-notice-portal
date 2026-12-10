@@ -12,7 +12,7 @@ Each entry says what the thing is, in plain words, and what we used it for. Vers
 | **JavaScript** | The programming language of the web. It runs in browsers and, through Node.js, on servers. | The whole backend and all page behaviour. |
 | **HTML** | The language that gives a web page its structure (headings, buttons, forms). | Every page in `public/`. |
 | **CSS** | The language that sets how a page looks: colours, layout, animation. | `public/style.css` and the styles inside `public/new.html`. |
-| **SQL** | The language used to ask a database for data or to change it. | All queries in `server.js` and `db.js`. |
+| **SQL** | The language used to ask a database for data or to change it. | All queries in `routes/*` and `db.js`. |
 | **JSON** | A simple text format for sending data, for example `{"title": "Exam"}`. | Every answer of our API. |
 | **Markdown** | A light way to write formatted text in plain files. | README and the documents in `docs/`. |
 | **ES modules** | JavaScript's built-in way to split code into files that `import` each other. | `common.js`, `push.js` and the page scripts. |

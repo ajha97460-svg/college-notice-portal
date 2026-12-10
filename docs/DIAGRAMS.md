@@ -1,4 +1,4 @@
-﻿# System diagrams
+# System diagrams
 
 Diagrams for the College Notice & Announcement Portal. Each one has a PNG (for slides) and a Mermaid source file (`.mmd`, editable text; GitHub also renders the Mermaid blocks in the files themselves).
 
@@ -15,6 +15,6 @@ Diagrams for the College Notice & Announcement Portal. Each one has a PNG (for s
 | 9 | Architecture | [09-architecture.png](diagrams/09-architecture.png) | Browser, Express server, SQLite database and uploads folder |
 
 ## Notes for the team
-- The code is not written with classes. The class diagram shows the logical design. In the code, the services are the route handlers and helper functions in `server.js`, and the tables are created in `db.js`.
+- The code is not written with classes. The class diagram shows the logical design. In the code, the services are the route handlers in `routes/` and the helper functions in `lib/`, and the tables are created in `db.js`.
 - The `created_by` column stores the author's username, so the link between `admins` and `notices` is by username, not by a database foreign key.
 - To change a diagram, edit its `.mmd` file and paste it into https://mermaid.live to export a new image.
