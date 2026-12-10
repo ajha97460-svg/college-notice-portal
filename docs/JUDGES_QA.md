@@ -1,6 +1,6 @@
 # Judges' questions and answers
 
-College Notice & Announcement Portal - IT Fest Hackathon 2026
+College Notice & Announcement Portal - Hackathon 2026
 
 How to use this file
 - Every answer below is based on the real code and history of this repository, checked on 10 December 2026.

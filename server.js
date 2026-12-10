@@ -2,6 +2,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { db, ensureAdmin, hashPassword, verifyPassword } from './db.js';
 import { publicKey, saveSubscription, removeSubscription, countSubscriptions, notifySubscribers } from './push.js';
 
@@ -567,4 +568,13 @@ app.use((err, req, res, next) => {
 });
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`Notice portal running at http://localhost:${port}`));
+app.listen(port, () => {
+  console.log(`Notice portal running at http://localhost:${port}`);
+  // Show the address to type on a phone that is on the same Wi-Fi (a phone cannot use "localhost").
+  const lan = Object.values(os.networkInterfaces()).flat()
+    .filter(i => i && i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254.'));
+  if (lan.length) {
+    console.log('On a phone on the same Wi-Fi, open:');
+    for (const i of lan) console.log(`  http://${i.address}:${port}`);
+  }
+});

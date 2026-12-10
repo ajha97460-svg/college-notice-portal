@@ -1,4 +1,4 @@
-﻿import { test, before, after } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -23,7 +23,7 @@ test('matching: department and semester', () => {
 
 // ---- HTTP side: subscribe API, RSS feed, "since" filter ----
 const PORT = 3998;
-const base = `http://localhost:${PORT}`;
+const base = `http://127.0.0.1:${PORT}`;
 let child, dir, token;
 const call = (path, { method = 'GET', body, auth } = {}) =>
   fetch(base + path, {

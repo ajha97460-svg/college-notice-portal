@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const PORT = 3996;
-const base = `http://localhost:${PORT}`;
+const base = `http://127.0.0.1:${PORT}`;
 let child, dir;
 const call = (path, { method = 'GET', body, admin } = {}) =>
   fetch(base + path, {

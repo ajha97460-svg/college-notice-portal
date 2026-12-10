@@ -225,7 +225,7 @@ if (typeof document !== 'undefined' && !document.querySelector('footer.site')) {
         </div>
         <div><h4>Explore</h4><a href="/">All notices</a><a class="foot-student" href="/student.html">Student login</a><a href="/feed.xml">RSS feed</a></div>
         <div><h4>For staff</h4><a href="/admin.html">Staff login</a><a href="/admin.html">Publish a notice</a></div>
-        <div><h4>About</h4><span>College Notice &amp; Announcement Portal</span><span>IT Fest Hackathon 2026</span></div>
+        <div><h4>About</h4><span>College Notice &amp; Announcement Portal</span><span>Hackathon 2026</span></div>
       </div>
       <div class="foot-bottom">Built with care for students and staff. Works on phones, tablets and computers.</div>
     </footer>`);

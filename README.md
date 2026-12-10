@@ -1,5 +1,5 @@
 # College Notice & Announcement Portal
-IT Fest Hackathon 2026 - Topic 15
+Hackathon 2026 - Topic 15
 
 A centralized college notice website. Staff publish notices; students find them easily, with or without an account. Students are also told about new notices without needing a login.
 

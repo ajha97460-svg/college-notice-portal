@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const PORT = 3997;
-const base = `http://localhost:${PORT}`;
+const base = `http://127.0.0.1:${PORT}`;
 const CODE = 'test-code-123';
 let child, dir, adminToken, studentToken, studentId;
 
