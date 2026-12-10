@@ -45,7 +45,7 @@ app.use('/uploads', express.static(UPLOAD_DIR, {
 }));
 
 const CATEGORIES = ['exam', 'event', 'general'];
-const ROLES = ['admin', 'staff'];
+// There is exactly one admin (created at start-up). The admin can only ever create STAFF accounts.
 const ATTACHMENT_RE = /^[a-f0-9]{32}\.(pdf|png|jpg|webp)$/;
 const sessions = new Map(); // token -> { id, username, role } (in memory, fine for a demo)
 const studentSessions = new Map(); // student token -> { id, student_id, name } (separate from staff sessions)
@@ -288,16 +288,16 @@ app.get('/api/staff', requireAdmin, (req, res) => {
 app.post('/api/staff', requireAdmin, (req, res) => {
   const username = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
-  const role = String(req.body?.role || 'staff');
+  const role = req.body?.role;
   if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username)) return res.status(400).json({ error: 'Username: 3-30 letters, numbers, . _ -' });
   if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
   if (password.length > MAX_PASSWORD) return res.status(400).json({ error: 'Password is too long (max 200)' });
-  if (!ROLES.includes(role)) return res.status(400).json({ error: 'Invalid role' });
+  if (role !== undefined && role !== '' && role !== 'staff') return res.status(400).json({ error: 'Only staff accounts can be added. There is one admin.' });
   if (db.prepare('SELECT id FROM admins WHERE username = ?').get(username)) {
     return res.status(409).json({ error: 'That username already exists' });
   }
-  const info = db.prepare('INSERT INTO admins (username, password_hash, role) VALUES (?, ?, ?)')
-    .run(username, hashPassword(password), role);
+  const info = db.prepare("INSERT INTO admins (username, password_hash, role) VALUES (?, ?, 'staff')")
+    .run(username, hashPassword(password));
   res.status(201).json({ id: Number(info.lastInsertRowid) });
 });
 

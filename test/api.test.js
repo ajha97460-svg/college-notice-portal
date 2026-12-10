@@ -242,3 +242,19 @@ test('the page font is served locally', async () => {
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /woff2|font|octet/);
 });
+
+test('there is one admin: the admin can only add staff accounts', async () => {
+  const add = body => call('/api/staff', { method: 'POST', body, auth: token });
+  // asking for the admin role is refused, and nothing is created
+  assert.equal((await add({ username: 'wannabe', password: 'secret1', role: 'admin' })).status, 400);
+  assert.equal((await add({ username: 'wannabe', password: 'secret1', role: 'superuser' })).status, 400);
+  let list = await json(await call('/api/staff', { auth: token }));
+  assert.ok(!list.some(u => u.username === 'wannabe'));
+  // no role given, or role "staff": a staff account is created
+  assert.equal((await add({ username: 'plainstaff', password: 'secret1' })).status, 201);
+  assert.equal((await add({ username: 'explicitstaff', password: 'secret1', role: 'staff' })).status, 201);
+  list = await json(await call('/api/staff', { auth: token }));
+  assert.equal(list.find(u => u.username === 'plainstaff').role, 'staff');
+  assert.equal(list.find(u => u.username === 'explicitstaff').role, 'staff');
+  assert.equal(list.filter(u => u.role === 'admin').length, 1, 'still exactly one admin');
+});

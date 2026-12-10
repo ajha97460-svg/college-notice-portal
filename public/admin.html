@@ -85,20 +85,15 @@
       <div id="adminList"></div>
 
       <section id="staffView" hidden>
-        <h3>Staff accounts (admin only)</h3>
+        <h3>Staff accounts</h3>
+        <p class="muted">There is one admin. Add as many staff (teacher) accounts as you need. Staff can publish notices and edit only their own.</p>
         <form class="panel" id="staffForm">
           <div class="row">
             <label>Username <input name="username" required minlength="3" maxlength="30" autocomplete="off"></label>
             <label>Password <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
-            <label>Role
-              <select name="role">
-                <option value="staff">Staff (own notices only)</option>
-                <option value="admin">Admin (everything)</option>
-              </select>
-            </label>
           </div>
           <div class="error" id="staffError"></div>
-          <div class="row"><button>Add account</button></div>
+          <div class="row"><button>+ Add staff</button></div>
         </form>
         <div id="staffList"></div>
         <h3>Registered students</h3>

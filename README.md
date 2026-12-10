@@ -13,7 +13,7 @@ The five features required by the topic:
 
 Additional features:
 - Optional attachment on a notice (PDF, PNG, JPG or WebP, up to 5 MB, checked by file content) and an optional notice date.
-- Accounts with roles: **admin** (everything, manages staff and students) and **staff/teacher** (publishes, edits and deletes only their own notices).
+- Accounts with roles: one **admin** (everything, manages staff and students) and any number of **staff/teacher** accounts that the admin adds (they publish, edit and delete only their own notices). The admin cannot add another admin.
 - Admin dashboard: summary cards (live, important, expired, views, per category), "students who read this" counts, add and remove students, add and remove staff.
 - **Student accounts** for college members: register with a college registration code (or be added by an admin), then see notices for their own department and semester, with unread tracking on every device. Reading notices without an account still works.
 - Targeting by department and semester, optional expiry date (hidden from the main list after it, still reachable in the archive).
