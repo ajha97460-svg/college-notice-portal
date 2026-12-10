@@ -40,7 +40,7 @@ Express server (server.js)  ->  routes, validation, roles, rate limit, uploads
 | `db.js` | Opens the SQLite database, creates the tables (`notices`, `admins`, `students`, `notice_reads`, `push_subs`), adds missing columns on old databases, password hashing (scrypt). |
 | `push.js`, `match.js` | Sends a browser push when a notice is published, only to subscribers whose choices match (category, department, semester). |
 | `seed.js` | Sample notices and demo accounts. |
-| `test/*.test.js` | 48 automated tests (`npm test`): auth, roles, validation, uploads, search, expiry, targeting, pagination, students, push, security. |
+| `test/*.test.js` | 49 automated tests (`npm test`): auth, roles, validation, uploads, search, expiry, targeting, pagination, students, push, security. |
 
 Roles are enforced on the server: visitors can only read, students can only read and track their own reading, staff can only change their own notices, and only admins manage accounts. A student token is never accepted by a staff route (this is tested).
 
@@ -116,8 +116,6 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 | Nitisha Joshi | Testing and notifications: tests everything and reports bugs. |
 | Bibak Dhami | Slides, diagrams and the demo talk: reports mismatches between the slides and the app. |
 
-These are the assigned roles. Update each row to say exactly what that person did before submitting.
-
 ## AI disclosure
 **AI tool used:** Claude (Anthropic), through the YourQuantix assistant.
 
@@ -134,7 +132,7 @@ These are the assigned roles. Update each row to say exactly what that person di
 | Notifications | Wrote push subscriptions, the service worker, the banner, RSS and WhatsApp share | `push.js`, `match.js`, `public/push.js`, `public/sw.js`, `server.js` |
 | Front-end design and themes | Wrote the design system, six themes, contrast fixes, layout, animations and the footer and header | `public/style.css`, `public/common.js`, `public/*.html` |
 | 3D scenes and the student home page | Wrote the three.js scenes (crystal core, notice cards, particles, interaction), the fullscreen student page with Day/Night, notice windows and in-page student login, and the fallbacks | `public/new.html`, `public/hero3d.js`, `server.js` (serves the library and the pages) |
-| Automated tests | Wrote the API tests (48) | `test/api.test.js`, `test/push.test.js`, `test/student.test.js`, `test/security.test.js` |
+| Automated tests | Wrote the API tests (49) | `test/api.test.js`, `test/push.test.js`, `test/student.test.js`, `test/security.test.js` |
 | Diagrams | Wrote the Mermaid sources and rendered the images | `docs/DIAGRAMS.md`, `docs/diagrams/*` |
 | Slides, report and speaking notes | Wrote the deck, the project report, the demo script and Q&A | `docs/slides/*`, `docs/report/*` |
 | Research | Searched the web for notice-board features | no code |
