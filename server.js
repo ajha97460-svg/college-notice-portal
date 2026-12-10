@@ -205,31 +205,43 @@ function startStudentSession(student) {
   return openSession(studentSessions, { id: student.id, student_id: student.student_id, name: student.name });
 }
 
+// Checks the student fields. Used by self-registration and by "admin adds a student".
+function checkStudentFields(b) {
+  const v = {
+    studentId: String(b.student_id || '').trim(),
+    name: String(b.name || '').trim(),
+    department: String(b.department || '').trim(),
+    semester: String(b.semester ?? '').trim(),
+    password: String(b.password || ''),
+  };
+  if (!/^[A-Za-z0-9_-]{3,30}$/.test(v.studentId)) return { status: 400, error: 'Student ID: 3-30 letters, numbers, - or _' };
+  if (v.name.length < 2 || v.name.length > 80) return { status: 400, error: 'Enter the full name (2-80 characters)' };
+  if (!v.department || v.department.length > 40) return { status: 400, error: 'Choose a department' };
+  if (!/^[1-8]$/.test(v.semester)) return { status: 400, error: 'Semester must be 1 to 8' };
+  if (v.password.length < 6) return { status: 400, error: 'Password must be at least 6 characters' };
+  if (v.password.length > MAX_PASSWORD) return { status: 400, error: 'Password is too long (max 200)' };
+  if (db.prepare('SELECT id FROM students WHERE student_id = ? COLLATE NOCASE').get(v.studentId)) {
+    return { status: 409, error: 'That student ID is already registered.' };
+  }
+  return { value: v };
+}
+function insertStudent(v) {
+  const info = db.prepare('INSERT INTO students (student_id, name, department, semester, password_hash) VALUES (?, ?, ?, ?, ?)')
+    .run(v.studentId, v.name, v.department, Number(v.semester), hashPassword(v.password));
+  return db.prepare('SELECT * FROM students WHERE id = ?').get(Number(info.lastInsertRowid));
+}
+
 app.post('/api/student/register', (req, res) => {
   const ip = req.ip;
   if (isLocked(ip)) return res.status(429).json({ error: 'Too many failed attempts. Try again in 10 minutes.' });
   const b = req.body || {};
-  const studentId = String(b.student_id || '').trim();
-  const name = String(b.name || '').trim();
-  const department = String(b.department || '').trim();
-  const semester = String(b.semester ?? '').trim();
-  const password = String(b.password || '');
   if (String(b.code || '').trim() !== STUDENT_CODE) {
     recordFail(ip);
     return res.status(403).json({ error: 'Wrong college registration code. Ask the college office.' });
   }
-  if (!/^[A-Za-z0-9_-]{3,30}$/.test(studentId)) return res.status(400).json({ error: 'Student ID: 3-30 letters, numbers, - or _' });
-  if (name.length < 2 || name.length > 80) return res.status(400).json({ error: 'Enter your full name' });
-  if (!department || department.length > 40) return res.status(400).json({ error: 'Choose your department' });
-  if (!/^[1-8]$/.test(semester)) return res.status(400).json({ error: 'Semester must be 1 to 8' });
-  if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
-  if (password.length > MAX_PASSWORD) return res.status(400).json({ error: 'Password is too long (max 200)' });
-  if (db.prepare('SELECT id FROM students WHERE student_id = ? COLLATE NOCASE').get(studentId)) {
-    return res.status(409).json({ error: 'That student ID is already registered. Log in instead.' });
-  }
-  const info = db.prepare('INSERT INTO students (student_id, name, department, semester, password_hash) VALUES (?, ?, ?, ?, ?)')
-    .run(studentId, name, department, Number(semester), hashPassword(password));
-  const student = db.prepare('SELECT * FROM students WHERE id = ?').get(Number(info.lastInsertRowid));
+  const { value, error, status } = checkStudentFields(b);
+  if (error) return res.status(status).json({ error: status === 409 ? error + ' Log in instead.' : error });
+  const student = insertStudent(value);
   res.status(201).json({ token: startStudentSession(student), student: studentProfile(student) });
 });
 
@@ -324,6 +336,14 @@ app.get('/api/stats', requireAuth, (req, res) => {
 // ---- student list for admins ----
 app.get('/api/students', requireAdmin, (req, res) => {
   res.json(db.prepare('SELECT id, student_id, name, department, semester, created_at FROM students ORDER BY id DESC LIMIT 500').all());
+});
+
+// An admin adds a student directly (no college code needed). The student can then log in with the ID and password given.
+app.post('/api/students', requireAdmin, (req, res) => {
+  const { value, error, status } = checkStudentFields(req.body || {});
+  if (error) return res.status(status).json({ error });
+  const student = insertStudent(value);
+  res.status(201).json({ id: student.id, student: studentProfile(student) });
 });
 
 app.delete('/api/students/:id', requireAdmin, (req, res) => {

@@ -32,6 +32,7 @@
       <div class="stats" id="stats" aria-label="Summary"></div>
       <div class="row dash-actions">
         <button id="addBtn">+ Add notice</button>
+        <button id="addStudentBtn" class="secondary" hidden>+ Add student</button>
       </div>
       <div class="flash" id="flash" role="status" hidden></div>
       <section id="formWrap" hidden>
@@ -99,7 +100,21 @@
         </form>
         <div id="staffList"></div>
         <h3>Registered students</h3>
-        <p class="muted">Students register themselves with the college registration code. Remove any account that should not be there.</p>
+        <p class="muted">Add a student yourself, or let students register with the college registration code. Give the student their ID and password. Remove any account that should not be there.</p>
+        <form class="panel" id="studentForm">
+          <div class="row">
+            <label>Student ID / roll number <input name="student_id" required minlength="3" maxlength="30" autocomplete="off"></label>
+            <label>Full name <input name="name" required minlength="2" maxlength="80" autocomplete="off"></label>
+          </div>
+          <div class="row">
+            <label>Department <select name="department" required><option value="">Choose...</option></select></label>
+            <label>Semester <select name="semester" required><option value="">Choose...</option></select></label>
+            <label>Password (at least 6 characters) <input name="password" type="text" required minlength="6" autocomplete="off"></label>
+          </div>
+          <div class="error" id="studentError" role="alert"></div>
+          <div class="flash" id="studentFlash" role="status" hidden></div>
+          <div class="row"><button>+ Add student</button></div>
+        </form>
         <div id="studentList"></div>
       </section>
     </section>
@@ -138,12 +153,14 @@
       // Never leave the previous user's numbers or lists in the page.
       for (const id of ['stats', 'adminList', 'staffList', 'studentList']) document.getElementById(id).innerHTML = '';
       flash.hidden = true; formWrap.hidden = true;
+      document.getElementById('addStudentBtn').hidden = true;
     }
     function showAdmin() {
       sessionId++;
       loginView.hidden = true; adminView.hidden = false;
       document.getElementById('whoami').textContent = `${me.username} (${me.role})`;
       staffView.hidden = me.role !== 'admin';
+      document.getElementById('addStudentBtn').hidden = me.role !== 'admin';
       loadStats(); loadList();
       if (me.role === 'admin') { loadStaff(); loadStudents(); }
     }
@@ -339,6 +356,34 @@
           </div>`).join('') : '<div class="empty">No students registered yet.</div>';
       } catch (err) { if (sid === sessionId) el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; }
     }
+    // the "+ Add student" button at the top jumps to the form further down the page
+    document.getElementById('addStudentBtn').addEventListener('click', () => {
+      const f = document.getElementById('studentForm');
+      f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      f.elements.student_id.focus({ preventScroll: true });
+    });
+
+    // admin adds a student directly
+    const studentForm = document.getElementById('studentForm');
+    studentForm.elements.department.innerHTML += DEPARTMENTS.map(d => `<option>${esc(d)}</option>`).join('');
+    studentForm.elements.semester.innerHTML += SEMESTERS.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
+    studentForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const errEl = document.getElementById('studentError');
+      const btn = studentForm.querySelector('button');
+      const okEl = document.getElementById('studentFlash');
+      btn.disabled = true; errEl.textContent = ''; okEl.hidden = true;
+      try {
+        const data = Object.fromEntries(new FormData(studentForm));
+        await api('/api/students', { method: 'POST', body: JSON.stringify(data) });
+        studentForm.reset();
+        okEl.textContent = `Student ${data.student_id} added. Give them the ID and password so they can log in at the student page.`;
+        okEl.hidden = false;
+        loadStudents(); loadStats();
+      } catch (err) { handleAuthError(err); errEl.textContent = err.message; }
+      finally { btn.disabled = false; }
+    });
+
     document.getElementById('studentList').addEventListener('click', async e => {
       const id = e.target.dataset.student;
       if (id && confirm('Remove this student account?')) {

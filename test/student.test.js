@@ -160,3 +160,39 @@ test('pages and API answers tied to a login are never cached (no stale data afte
     assert.equal(res.headers.get('cache-control'), 'no-store', path);
   }
 });
+
+test('admins can add a student directly, and that student can log in', async () => {
+  const add = body => call('/api/students', { method: 'POST', body, admin: adminToken });
+  const ok = await add({ student_id: 'BIM-100', name: 'Anita Rai', department: 'BIM', semester: 3, password: 'given-pw1' });
+  assert.equal(ok.status, 201);
+  const made = await json(ok);
+  assert.equal(made.student.name, 'Anita Rai');
+  assert.equal(made.student.password_hash, undefined);
+
+  // duplicate (any capitals), and bad input
+  assert.equal((await add({ student_id: 'bim-100', name: 'Other Person', department: 'BIM', semester: 3, password: 'abcdef' })).status, 409);
+  assert.equal((await add({ student_id: 'x', name: 'Other Person', department: 'BIM', semester: 3, password: 'abcdef' })).status, 400);
+  assert.equal((await add({ student_id: 'BIM-101', name: 'A', department: 'BIM', semester: 3, password: 'abcdef' })).status, 400);
+  assert.equal((await add({ student_id: 'BIM-101', name: 'Other Person', department: '', semester: 3, password: 'abcdef' })).status, 400);
+  assert.equal((await add({ student_id: 'BIM-101', name: 'Other Person', department: 'BIM', semester: 9, password: 'abcdef' })).status, 400);
+  assert.equal((await add({ student_id: 'BIM-101', name: 'Other Person', department: 'BIM', semester: 3, password: '123' })).status, 400);
+
+  // the new student logs in with the ID and password the admin gave
+  const login = await call('/api/student/login', { method: 'POST', body: { student_id: 'BIM-100', password: 'given-pw1' } });
+  assert.equal(login.status, 200);
+  const { token: st } = await json(login);
+  const me = await json(await call('/api/student/me', { student: st }));
+  assert.equal(me.department, 'BIM');
+
+  // appears in the admin's list
+  const list = await json(await call('/api/students', { admin: adminToken }));
+  assert.ok(list.some(s => s.student_id === 'BIM-100'));
+
+  // only admins may add students: not visitors, not students, not teachers
+  const body = { student_id: 'BIM-102', name: 'Third Person', department: 'BIM', semester: 3, password: 'abcdef' };
+  assert.equal((await call('/api/students', { method: 'POST', body })).status, 401);
+  assert.equal((await call('/api/students', { method: 'POST', body, admin: st })).status, 401, 'a student token is not staff');
+  await call('/api/staff', { method: 'POST', body: { username: 'addteacher', password: 'secret1', role: 'staff' }, admin: adminToken });
+  const t = (await json(await call('/api/login', { method: 'POST', body: { username: 'addteacher', password: 'secret1' } }))).token;
+  assert.equal((await call('/api/students', { method: 'POST', body, admin: t })).status, 403, 'a teacher cannot add students');
+});
