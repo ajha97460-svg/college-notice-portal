@@ -1,23 +1,34 @@
 ﻿flowchart LR
-  subgraph Client["Client: browser on phone or laptop"]
-    pages["HTML, CSS and JavaScript pages<br/>index.html, notice.html, admin.html"]
+  subgraph Client["Browser (phone or computer)"]
+    pages["Pages: home, notice details,<br/>student account, staff dashboard"]
+    hero["3D hero scene (three.js)<br/>orbiting notice cards"]
+    sw["Service worker<br/>shows push notifications"]
   end
-  subgraph Server["Server: Node.js with Express (server.js)"]
-    mw["Middleware<br/>JSON parser, request log, static files"]
-    auth["Auth routes<br/>login, logout, me, rate limit"]
-    notices["Notice routes<br/>list, search, archive, details, create, edit, delete"]
-    staff["Account routes<br/>list, create, delete (admin only)"]
-    upload["Upload route<br/>PDF, PNG, JPG, WebP, max 5 MB"]
+  subgraph Server["Node.js + Express (server.js)"]
+    mw["Security headers, request log,<br/>no-store for login pages"]
+    auth["Login, sessions (12 h),<br/>5-attempt lock"]
+    notices["Notices: list, search, archive,<br/>details, create, edit, delete"]
+    people["Staff and student accounts,<br/>read tracking, dashboard stats"]
+    upload["Uploads: PDF, PNG, JPG, WebP<br/>checked by content"]
+    pushmod["push.js + match.js<br/>who should be told"]
+    feed["RSS feed /feed.xml"]
   end
-  subgraph Data["Data on the local PC"]
-    db[("SQLite database<br/>notices.db via node:sqlite")]
+  subgraph Data["Data on this computer"]
+    db[("SQLite notices.db<br/>notices, admins, students,<br/>notice_reads, push_subs")]
     files[["uploads folder"]]
+    keys[["vapid.json (push keys)"]]
   end
-  pages -- "HTTP and JSON (fetch)" --> mw
-  mw --> auth & notices & staff & upload
+  ext(["Browser push service<br/>(Google, Mozilla, Apple)"])
+  pages -- "fetch JSON" --> mw
+  hero -- "latest notices" --> mw
+  mw --> auth & notices & people & upload & feed
   auth --> db
   notices --> db
-  staff --> db
+  people --> db
   upload --> files
-  notices -. "attachment name" .-> files
-  mw -- "serves /uploads and pages" --> pages
+  notices --> pushmod
+  pushmod --> db
+  pushmod --> keys
+  pushmod -- "web push" --> ext
+  ext -- "push message" --> sw
+  sw -- "opens the notice" --> pages

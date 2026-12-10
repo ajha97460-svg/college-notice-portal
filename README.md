@@ -99,8 +99,9 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 - Two admins editing the same notice: the last save wins.
 
 ## Diagrams and pitch
-- Use case, DFD (level 0 and 1), ER, class, sequence, activity and architecture diagrams: [docs/DIAGRAMS.md](docs/DIAGRAMS.md). They were drawn before student accounts, push and the dashboard were added, so they do not show those parts yet.
-- Slides: [docs/slides/College-Notice-Portal-Pitch-updated.pptx](docs/slides/College-Notice-Portal-Pitch-updated.pptx) (shows an earlier version of the design)
+- Use case, DFD (level 0 and 1), ER, class, sequence, activity and architecture diagrams: [docs/DIAGRAMS.md](docs/DIAGRAMS.md). The use case, ER and architecture diagrams were redrawn for the final app. The data-flow, class, sequence and activity diagrams were drawn earlier and do not yet show student accounts, push or the dashboard.
+- Project report (Word, 12 pages): [docs/report/College-Notice-Portal-Project-Report.docx](docs/report/College-Notice-Portal-Project-Report.docx)
+- Slides (14, with speaker notes): [docs/slides/College-Notice-Portal-Pitch-FINAL.pptx](docs/slides/College-Notice-Portal-Pitch-FINAL.pptx)
 - Demo script and judge Q&A: [docs/slides/DEMO_AND_QA.md](docs/slides/DEMO_AND_QA.md)
 
 ## Team and ownership
@@ -132,7 +133,7 @@ These are the assigned roles. Update each row to say exactly what that person di
 | 3D hero scene | Wrote the three.js scene (crystal core, orbiting notice cards, particles, interaction) and its fallback | `public/hero3d.js`, `server.js` (serves the library) |
 | Automated tests | Wrote the API tests (44) | `test/api.test.js`, `test/push.test.js`, `test/student.test.js`, `test/security.test.js` |
 | Diagrams | Wrote the Mermaid sources and rendered the images | `docs/DIAGRAMS.md`, `docs/diagrams/*` |
-| Slides and speaking notes | Wrote the deck, demo script and Q&A | `docs/slides/*` |
+| Slides, report and speaking notes | Wrote the deck, the project report, the demo script and Q&A | `docs/slides/*`, `docs/report/*` |
 | Research | Searched the web for notice-board features | no code |
 
 **Tools used outside this repository** (not part of the delivered code): Mermaid CLI (diagram images), python-pptx (slide deck), Pillow (turning the logo into a transparent image and icons), and throwaway browser-test scripts using puppeteer-core and Chrome (not committed).

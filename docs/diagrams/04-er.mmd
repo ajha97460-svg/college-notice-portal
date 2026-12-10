@@ -1,9 +1,11 @@
 ﻿erDiagram
   ADMINS ||--o{ NOTICES : "publishes (created_by = username)"
+  STUDENTS ||--o{ NOTICE_READS : "reads"
+  NOTICES ||--o{ NOTICE_READS : "is read by"
   ADMINS {
     int id PK
     string username UK
-    string password_hash
+    string password_hash "scrypt with salt"
     string role "admin or staff"
   }
   NOTICES {
@@ -11,15 +13,38 @@
     string title
     string body
     string category "exam, event or general"
-    int is_important "0 or 1"
+    int is_important
     string link
-    string notice_date "YYYY-MM-DD, optional"
-    string expires_at "YYYY-MM-DD, optional"
+    string notice_date "optional"
+    string expires_at "optional"
     string department "null means all"
     int semester "null means all"
     string attachment "stored file name"
-    string attachment_name "original file name"
+    string attachment_name
     int views
-    string created_by "author username"
+    string created_by
     string created_at
+  }
+  STUDENTS {
+    int id PK
+    string student_id UK "roll number"
+    string name
+    string department
+    int semester
+    string password_hash
+    string created_at
+  }
+  NOTICE_READS {
+    int student_id PK "part of key"
+    int notice_id PK "part of key"
+    string read_at
+  }
+  PUSH_SUBS {
+    int id PK
+    string endpoint UK "anonymous browser subscription"
+    string p256dh
+    string auth
+    string category "empty means all"
+    string department
+    int semester
   }
