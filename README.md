@@ -105,6 +105,7 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 - Slides (14, with speaker notes): [docs/slides/College-Notice-Portal-Pitch-FINAL.pptx](docs/slides/College-Notice-Portal-Pitch-FINAL.pptx)
 - Demo script and short Q&A: [docs/slides/DEMO_AND_QA.md](docs/slides/DEMO_AND_QA.md)
 - Full list of likely judges' questions with answers: [docs/JUDGES_QA.md](docs/JUDGES_QA.md)
+- Every tool, library and technical term used, with plain definitions: [docs/TOOLS_AND_TERMS.md](docs/TOOLS_AND_TERMS.md)
 
 ## Team and ownership
 | Member | Role |

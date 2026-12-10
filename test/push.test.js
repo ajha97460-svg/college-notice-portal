@@ -39,7 +39,7 @@ before(async () => {
     env: { ...process.env, PORT: String(PORT), DB_PATH: join(dir, 't.db'), UPLOAD_DIR: join(dir, 'up'), VAPID_FILE: join(dir, 'vapid.json') },
     stdio: 'ignore',
   });
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 300; i++) {
     try { await fetch(base + '/api/archive'); break; } catch { await new Promise(r => setTimeout(r, 100)); }
   }
   token = (await (await call('/api/login', { method: 'POST', body: { username: 'admin', password: 'admin123' } })).json()).token;

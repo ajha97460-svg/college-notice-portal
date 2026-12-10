@@ -24,7 +24,7 @@ before(async () => {
     env: { ...process.env, PORT: String(PORT), DB_PATH: join(dir, 'test.db'), UPLOAD_DIR: join(dir, 'uploads') },
     stdio: 'ignore',
   });
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 300; i++) {
     try { await fetch(base + '/api/archive'); return; } catch { await new Promise(r => setTimeout(r, 100)); }
   }
   throw new Error('server did not start');

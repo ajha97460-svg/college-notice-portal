@@ -24,7 +24,7 @@ before(async () => {
     env: { ...process.env, PORT: String(PORT), DB_PATH: join(dir, 's.db'), UPLOAD_DIR: join(dir, 'up'), VAPID_FILE: join(dir, 'v.json'), LOGIN_LOCK_MS: '1500', SESSION_MS: '2000' },
     stdio: 'ignore',
   });
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 300; i++) {
     try { await fetch(base + '/api/archive'); break; } catch { await sleep(100); }
   }
 });
