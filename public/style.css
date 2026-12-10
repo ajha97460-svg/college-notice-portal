@@ -408,3 +408,12 @@ html[data-theme="midnight"] .error, html[data-theme="midnight"] .empty.error { c
 @media (max-width: 960px) { .hero-3d { height: 330px; } }
 @media (max-width: 640px) { .hero-3d { height: 270px; } }
 @media (prefers-reduced-motion: reduce) { .card:hover::after { opacity: 0; } }
+/* ---------- hero aurora: slow colour ribbons behind the 3D scene ---------- */
+.hero2::after { content: ""; position: absolute; inset: -20% -10% 0 30%; pointer-events: none; z-index: 0; filter: blur(60px); opacity: .9;
+  background: radial-gradient(40% 50% at 30% 40%, color-mix(in srgb, var(--primary) 55%, #7aa2ff) 0, transparent 70%),
+              radial-gradient(35% 45% at 72% 62%, color-mix(in srgb, var(--general) 50%, transparent) 0, transparent 70%),
+              radial-gradient(30% 40% at 55% 20%, color-mix(in srgb, var(--event) 45%, transparent) 0, transparent 70%);
+  animation: aurora 18s ease-in-out infinite alternate; }
+@keyframes aurora { to { transform: translate3d(-6%, 5%, 0) scale(1.12) rotate(4deg); } }
+.hero2-inner { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .hero2::after { animation: none; } }

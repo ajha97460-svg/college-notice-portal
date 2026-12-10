@@ -217,7 +217,7 @@ export function startHero3D(container, notices = []) {
       c.quaternion.copy(camera.quaternion);
       c.rotateY(-x * 0.06 - cx * 0.1);                          // a little turn so the cards feel solid, not flat
       c.scale.setScalar((0.74 + front * 0.34) * (1 + u.lift * 0.1));
-      u.face.material.opacity = 0.5 + front * 0.5;
+      u.face.material.opacity = 0.42 + front * 0.58;
       u.slab.material.opacity = 0.55 + front * 0.45;
     });
   }
@@ -260,8 +260,8 @@ export function startHero3D(container, notices = []) {
     const dt = Math.min((now - last) / 1000, 0.1); last = now; clockT += dt;
     const t = clockT;
     cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
-    slow += ((hovered ? 0.12 : 1) - slow) * 0.08;               // the carousel slows down while you look at a card
-    spin += dt * 0.32 * slow;
+    slow += ((hovered ? 0.05 : 1) - slow) * 0.08;               // the carousel slows down while you look at a card
+    spin += dt * 0.2 * slow;                                    // unhurried, so every notice can be read
     root.rotation.y = cx * 0.35 + scroll * 0.7;
     root.rotation.x = 0.26 - cy * 0.14 + scroll * 0.12;
     root.position.y = scroll * 0.6;
