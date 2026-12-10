@@ -1,8 +1,13 @@
 import express from 'express';
 import crypto from 'node:crypto';
-import { db, ensureAdmin, verifyPassword } from './db.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { db, ensureAdmin, hashPassword, verifyPassword } from './db.js';
 
 ensureAdmin();
+
+const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || 'uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const app = express();
 app.use(express.json());
@@ -19,9 +24,14 @@ app.use((req, res, next) => {
 });
 
 app.use(express.static('public'));
+app.use('/uploads', express.static(UPLOAD_DIR, {
+  setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff'),
+}));
 
 const CATEGORIES = ['exam', 'event', 'general'];
-const sessions = new Set(); // in-memory admin tokens (fine for a demo)
+const ROLES = ['admin', 'staff'];
+const ATTACHMENT_RE = /^[a-f0-9]{32}\.(pdf|png|jpg|webp)$/;
+const sessions = new Map(); // token -> { id, username, role } (in memory, fine for a demo)
 
 // ---- login rate limit: 5 failed attempts per IP, then locked for 10 minutes ----
 const MAX_FAILS = 5;
@@ -38,12 +48,35 @@ function recordFail(ip) {
 }
 
 const tokenOf = req => (req.headers.authorization || '').replace('Bearer ', '');
-const isAdmin = req => sessions.has(tokenOf(req));
+const currentUser = req => sessions.get(tokenOf(req));
 
-function requireAdmin(req, res, next) {
-  if (!isAdmin(req)) return res.status(401).json({ error: 'Admin login required' });
+function requireAuth(req, res, next) {
+  const user = currentUser(req);
+  if (!user) return res.status(401).json({ error: 'Login required' });
+  req.user = user;
   next();
 }
+function requireAdmin(req, res, next) {
+  requireAuth(req, res, () => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+    next();
+  });
+}
+const canModify = (user, notice) => user.role === 'admin' || notice.created_by === user.username;
+
+// ---- file type check by content (not by file name) ----
+function detectType(buf) {
+  if (buf.length < 12) return null;
+  if (buf.subarray(0, 4).toString('latin1') === '%PDF') return 'pdf';
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return 'webp';
+  return null;
+}
+const cleanName = n => String(n || '').replace(/[\\/]/g, '').replace(/[^\x20-\x7e]/g, '').trim().slice(0, 120);
+const removeFile = name => {
+  if (name && ATTACHMENT_RE.test(name)) fs.rmSync(path.join(UPLOAD_DIR, name), { force: true });
+};
 
 function validate(body) {
   const title = String(body.title || '').trim();
@@ -51,24 +84,35 @@ function validate(body) {
   const category = String(body.category || '');
   const link = String(body.link || '').trim();
   const expires = String(body.expires_at || '').trim();
+  const noticeDate = String(body.notice_date || '').trim();
   const department = String(body.department || '').trim();
   const semesterRaw = String(body.semester ?? '').trim();
+  const attachment = String(body.attachment || '').trim();
   if (!title) return { error: 'Title is required' };
   if (title.length > 150) return { error: 'Title is too long (max 150)' };
   if (!text) return { error: 'Details are required' };
   if (!CATEGORIES.includes(category)) return { error: 'Invalid category' };
   if (link && !/^https?:\/\//i.test(link)) return { error: 'Link must start with http:// or https://' };
   if (expires && !/^\d{4}-\d{2}-\d{2}$/.test(expires)) return { error: 'Expiry date must be YYYY-MM-DD' };
+  if (noticeDate && !/^\d{4}-\d{2}-\d{2}$/.test(noticeDate)) return { error: 'Notice date must be YYYY-MM-DD' };
   if (department.length > 40) return { error: 'Department name is too long' };
   if (semesterRaw && !/^[1-8]$/.test(semesterRaw)) return { error: 'Semester must be 1 to 8' };
+  if (attachment) {
+    if (!ATTACHMENT_RE.test(attachment) || !fs.existsSync(path.join(UPLOAD_DIR, attachment))) {
+      return { error: 'Attachment not found. Upload the file again.' };
+    }
+  }
   return {
     value: {
       title, body: text, category,
       link: link || null,
       is_important: body.is_important ? 1 : 0,
       expires_at: expires || null,
+      notice_date: noticeDate || null,
       department: department || null,
       semester: semesterRaw ? Number(semesterRaw) : null,
+      attachment: attachment || null,
+      attachment_name: attachment ? (cleanName(body.attachment_name) || attachment) : null,
     },
   };
 }
@@ -78,23 +122,71 @@ app.post('/api/login', (req, res) => {
   const ip = req.ip;
   if (isLocked(ip)) return res.status(429).json({ error: 'Too many failed attempts. Try again in 10 minutes.' });
   const { username, password } = req.body || {};
-  const admin = db.prepare('SELECT * FROM admins WHERE username = ?').get(String(username || ''));
-  if (!admin || !verifyPassword(String(password || ''), admin.password_hash)) {
+  const user = db.prepare('SELECT * FROM admins WHERE username = ?').get(String(username || ''));
+  if (!user || !verifyPassword(String(password || ''), user.password_hash)) {
     recordFail(ip);
     return res.status(401).json({ error: 'Wrong username or password' });
   }
   attempts.delete(ip);
   const token = crypto.randomBytes(24).toString('hex');
-  sessions.add(token);
-  res.json({ token });
+  sessions.set(token, { id: user.id, username: user.username, role: user.role });
+  res.json({ token, username: user.username, role: user.role });
 });
 
-app.post('/api/logout', requireAdmin, (req, res) => {
+app.get('/api/me', requireAuth, (req, res) => res.json({ username: req.user.username, role: req.user.role }));
+
+app.post('/api/logout', requireAuth, (req, res) => {
   sessions.delete(tokenOf(req));
   res.json({ ok: true });
 });
 
+// ---- staff accounts (admin only) ----
+app.get('/api/staff', requireAdmin, (req, res) => {
+  res.json(db.prepare('SELECT id, username, role FROM admins ORDER BY id').all());
+});
+
+app.post('/api/staff', requireAdmin, (req, res) => {
+  const username = String(req.body?.username || '').trim();
+  const password = String(req.body?.password || '');
+  const role = String(req.body?.role || 'staff');
+  if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username)) return res.status(400).json({ error: 'Username: 3-30 letters, numbers, . _ -' });
+  if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  if (!ROLES.includes(role)) return res.status(400).json({ error: 'Invalid role' });
+  if (db.prepare('SELECT id FROM admins WHERE username = ?').get(username)) {
+    return res.status(409).json({ error: 'That username already exists' });
+  }
+  const info = db.prepare('INSERT INTO admins (username, password_hash, role) VALUES (?, ?, ?)')
+    .run(username, hashPassword(password), role);
+  res.status(201).json({ id: Number(info.lastInsertRowid) });
+});
+
+app.delete('/api/staff/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const target = db.prepare('SELECT * FROM admins WHERE id = ?').get(id);
+  if (!target) return res.status(404).json({ error: 'User not found' });
+  if (target.id === req.user.id) return res.status(400).json({ error: 'You cannot delete your own account' });
+  if (target.role === 'admin' && db.prepare("SELECT COUNT(*) AS c FROM admins WHERE role = 'admin'").get().c <= 1) {
+    return res.status(400).json({ error: 'You cannot delete the last admin' });
+  }
+  db.prepare('DELETE FROM admins WHERE id = ?').run(id);
+  for (const [token, u] of sessions) if (u.id === id) sessions.delete(token);
+  res.json({ ok: true });
+});
+
+// ---- file upload (PDF, PNG, JPG, WebP; max 5 MB) ----
+app.post('/api/upload', requireAuth, express.raw({ type: () => true, limit: '5mb' }), (req, res) => {
+  const buf = req.body;
+  if (!Buffer.isBuffer(buf) || !buf.length) return res.status(400).json({ error: 'No file received' });
+  const ext = detectType(buf);
+  if (!ext) return res.status(400).json({ error: 'Only PDF, PNG, JPG or WebP files are allowed' });
+  const file = `${crypto.randomBytes(16).toString('hex')}.${ext}`;
+  fs.writeFileSync(path.join(UPLOAD_DIR, file), buf);
+  res.status(201).json({ file, name: cleanName(req.query.name) || `attachment.${ext}` });
+});
+
 // ---- notices (public read) ----
+const EFFECTIVE_DATE = 'COALESCE(notice_date, date(created_at))';
+
 app.get('/api/notices', (req, res) => {
   const { q, category, month, important, department, semester } = req.query;
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -102,8 +194,8 @@ app.get('/api/notices', (req, res) => {
   const where = [];
   const params = [];
 
-  // Expired notices are hidden from students; admins can ask to see them.
-  if (!(isAdmin(req) && req.query.expired === '1')) {
+  // Expired notices are hidden from students; logged-in staff can ask to see them.
+  if (!(currentUser(req) && req.query.expired === '1')) {
     where.push("(expires_at IS NULL OR expires_at >= date('now','localtime'))");
   }
   if (q) {
@@ -115,7 +207,7 @@ app.get('/api/notices', (req, res) => {
     params.push(category);
   }
   if (/^\d{4}-\d{2}$/.test(month || '')) {
-    where.push("strftime('%Y-%m', created_at) = ?");
+    where.push(`strftime('%Y-%m', ${EFFECTIVE_DATE}) = ?`);
     params.push(month);
   }
   if (important === '1') where.push('is_important = 1');
@@ -131,14 +223,15 @@ app.get('/api/notices', (req, res) => {
   const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
   const total = db.prepare(`SELECT COUNT(*) AS c FROM notices ${w}`).get(...params).c;
   const items = db.prepare(
-    `SELECT * FROM notices ${w} ORDER BY is_important DESC, created_at DESC, id DESC LIMIT ? OFFSET ?`
+    `SELECT * FROM notices ${w}
+     ORDER BY is_important DESC, ${EFFECTIVE_DATE} DESC, created_at DESC, id DESC LIMIT ? OFFSET ?`
   ).all(...params, limit, (page - 1) * limit);
   res.json({ items, total, page, pages: Math.max(1, Math.ceil(total / limit)) });
 });
 
 app.get('/api/archive', (req, res) => {
   res.json(db.prepare(
-    "SELECT strftime('%Y-%m', created_at) AS month, COUNT(*) AS count FROM notices GROUP BY month ORDER BY month DESC"
+    `SELECT strftime('%Y-%m', ${EFFECTIVE_DATE}) AS month, COUNT(*) AS count FROM notices GROUP BY month ORDER BY month DESC`
   ).all());
 });
 
@@ -146,38 +239,55 @@ app.get('/api/notices/:id', (req, res) => {
   const id = Number(req.params.id);
   const notice = db.prepare('SELECT * FROM notices WHERE id = ?').get(id);
   if (!notice) return res.status(404).json({ error: 'Notice not found' });
-  if (!isAdmin(req)) db.prepare('UPDATE notices SET views = views + 1 WHERE id = ?').run(id);
+  if (!currentUser(req)) db.prepare('UPDATE notices SET views = views + 1 WHERE id = ?').run(id);
   res.json(notice);
 });
 
-// ---- notices (admin write) ----
-app.post('/api/notices', requireAdmin, (req, res) => {
+// ---- notices (staff write; staff can only change their own, admins can change all) ----
+app.post('/api/notices', requireAuth, (req, res) => {
   const { value, error } = validate(req.body || {});
   if (error) return res.status(400).json({ error });
   const info = db.prepare(
-    `INSERT INTO notices (title, body, category, is_important, link, expires_at, department, semester)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(value.title, value.body, value.category, value.is_important, value.link,
-    value.expires_at, value.department, value.semester);
+    `INSERT INTO notices (title, body, category, is_important, link, expires_at, notice_date,
+                          department, semester, attachment, attachment_name, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(value.title, value.body, value.category, value.is_important, value.link, value.expires_at,
+    value.notice_date, value.department, value.semester, value.attachment, value.attachment_name, req.user.username);
   res.status(201).json({ id: Number(info.lastInsertRowid) });
 });
 
-app.put('/api/notices/:id', requireAdmin, (req, res) => {
+app.put('/api/notices/:id', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  const old = db.prepare('SELECT * FROM notices WHERE id = ?').get(id);
+  if (!old) return res.status(404).json({ error: 'Notice not found' });
+  if (!canModify(req.user, old)) return res.status(403).json({ error: 'You can only edit your own notices' });
   const { value, error } = validate(req.body || {});
   if (error) return res.status(400).json({ error });
-  const info = db.prepare(
-    `UPDATE notices SET title=?, body=?, category=?, is_important=?, link=?, expires_at=?, department=?, semester=?
-     WHERE id=?`
-  ).run(value.title, value.body, value.category, value.is_important, value.link,
-    value.expires_at, value.department, value.semester, Number(req.params.id));
-  if (!info.changes) return res.status(404).json({ error: 'Notice not found' });
+  db.prepare(
+    `UPDATE notices SET title=?, body=?, category=?, is_important=?, link=?, expires_at=?, notice_date=?,
+                        department=?, semester=?, attachment=?, attachment_name=? WHERE id=?`
+  ).run(value.title, value.body, value.category, value.is_important, value.link, value.expires_at,
+    value.notice_date, value.department, value.semester, value.attachment, value.attachment_name, id);
+  if (old.attachment && old.attachment !== value.attachment) removeFile(old.attachment);
   res.json({ ok: true });
 });
 
-app.delete('/api/notices/:id', requireAdmin, (req, res) => {
-  const info = db.prepare('DELETE FROM notices WHERE id = ?').run(Number(req.params.id));
-  if (!info.changes) return res.status(404).json({ error: 'Notice not found' });
+app.delete('/api/notices/:id', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  const old = db.prepare('SELECT * FROM notices WHERE id = ?').get(id);
+  if (!old) return res.status(404).json({ error: 'Notice not found' });
+  if (!canModify(req.user, old)) return res.status(403).json({ error: 'You can only delete your own notices' });
+  db.prepare('DELETE FROM notices WHERE id = ?').run(id);
+  removeFile(old.attachment);
   res.json({ ok: true });
+});
+
+// ---- errors (too-large upload, bad JSON, ...) ----
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'File too large (max 5 MB)' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid request data' });
+  console.error(err);
+  res.status(500).json({ error: 'Server error' });
 });
 
 const port = process.env.PORT || 3000;

@@ -21,16 +21,27 @@ CREATE TABLE IF NOT EXISTS admins (
 `);
 
 // Migration: columns added after the first version (safe to run on old databases)
-const existing = db.prepare('PRAGMA table_info(notices)').all().map(c => c.name);
-const added = [
+function addMissingColumns(table, columns) {
+  const existing = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
+  for (const [name, ddl] of columns) {
+    if (!existing.includes(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${ddl}`);
+  }
+}
+
+addMissingColumns('notices', [
   ['expires_at', 'TEXT'],                       // YYYY-MM-DD, notice hidden after this day
   ['department', 'TEXT'],                       // null = all departments
   ['semester', 'INTEGER'],                      // null = all semesters
   ['views', 'INTEGER NOT NULL DEFAULT 0'],      // times the details page was opened
-];
-for (const [name, ddl] of added) {
-  if (!existing.includes(name)) db.exec(`ALTER TABLE notices ADD COLUMN ${name} ${ddl}`);
-}
+  ['notice_date', 'TEXT'],                      // YYYY-MM-DD date shown on the notice (null = publish date)
+  ['attachment', 'TEXT'],                       // stored file name in uploads/
+  ['attachment_name', 'TEXT'],                  // original file name shown to users
+  ['created_by', 'TEXT'],                       // username of the author
+]);
+
+addMissingColumns('admins', [
+  ['role', "TEXT NOT NULL DEFAULT 'admin'"],    // 'admin' (full control) or 'staff' (own notices only)
+]);
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -49,7 +60,7 @@ export function ensureAdmin() {
   const password = process.env.ADMIN_PASS || 'admin123';
   const exists = db.prepare('SELECT id FROM admins WHERE username = ?').get(username);
   if (!exists) {
-    db.prepare('INSERT INTO admins (username, password_hash) VALUES (?, ?)')
+    db.prepare("INSERT INTO admins (username, password_hash, role) VALUES (?, ?, 'admin')")
       .run(username, hashPassword(password));
   }
 }

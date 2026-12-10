@@ -21,7 +21,7 @@ const make = (extra = {}) => ({ title: 'T', body: 'B', category: 'general', ...e
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'notice-test-'));
   child = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: String(PORT), DB_PATH: join(dir, 'test.db') },
+    env: { ...process.env, PORT: String(PORT), DB_PATH: join(dir, 'test.db'), UPLOAD_DIR: join(dir, 'uploads') },
     stdio: 'ignore',
   });
   for (let i = 0; i < 50; i++) {
@@ -105,6 +105,74 @@ test('views are counted for students', async () => {
   await call(`/api/notices/${id}`);
   await call(`/api/notices/${id}`);
   assert.equal((await json(await call(`/api/notices/${id}`, { auth: token }))).views, 2);
+});
+
+const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+const upload = (buf, auth, name = 'routine.png') =>
+  fetch(`${base}/api/upload?name=${name}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
+    body: buf,
+  });
+
+test('upload needs login and only accepts PDF/PNG/JPG/WebP by content', async () => {
+  assert.equal((await upload(PNG)).status, 401);
+  assert.equal((await upload(Buffer.from('just some plain text here'), token)).status, 400);
+  assert.equal((await upload(Buffer.from('MZ fake program disguised as routine.png'), token)).status, 400);
+  const ok = await upload(PNG, token);
+  assert.equal(ok.status, 201);
+  const { file, name } = await json(ok);
+  assert.equal(name, 'routine.png');
+  const served = await fetch(`${base}/uploads/${file}`);
+  assert.equal(served.status, 200);
+  assert.equal(served.headers.get('content-type'), 'image/png');
+});
+
+test('a notice can carry an attachment, and bad attachment names are rejected', async () => {
+  const { file, name } = await json(await upload(PNG, token));
+  const created = await call('/api/notices', { method: 'POST', body: make({ title: 'With file', attachment: file, attachment_name: name }), auth: token });
+  const { id } = await json(created);
+  const n = await json(await call(`/api/notices/${id}`));
+  assert.equal(n.attachment, file);
+  assert.equal(n.attachment_name, 'routine.png');
+  for (const bad of ['../server.js', 'nothere.pdf', '..%2Fx.png']) {
+    assert.equal((await call('/api/notices', { method: 'POST', body: make({ attachment: bad }), auth: token })).status, 400);
+  }
+});
+
+test('notice date controls the archive month', async () => {
+  await call('/api/notices', { method: 'POST', body: make({ title: 'Old dated', notice_date: '2025-05-05' }), auth: token });
+  const months = (await json(await call('/api/archive'))).map(m => m.month);
+  assert.ok(months.includes('2025-05'));
+  assert.equal((await call('/api/notices', { method: 'POST', body: make({ notice_date: '5 May' }), auth: token })).status, 400);
+});
+
+test('staff accounts: staff edit only their own notices; only admins manage users', async () => {
+  const created = await call('/api/staff', { method: 'POST', body: { username: 'teacher1', password: 'secret1', role: 'staff' }, auth: token });
+  assert.equal(created.status, 201);
+  assert.equal((await call('/api/staff', { method: 'POST', body: { username: 'teacher1', password: 'secret1' }, auth: token })).status, 409);
+  assert.equal((await call('/api/staff', { method: 'POST', body: { username: 'x', password: 'secret1' }, auth: token })).status, 400);
+
+  const login = await json(await call('/api/login', { method: 'POST', body: { username: 'teacher1', password: 'secret1' } }));
+  assert.equal(login.role, 'staff');
+  const staffToken = login.token;
+
+  const own = (await json(await call('/api/notices', { method: 'POST', body: make({ title: 'By teacher' }), auth: staffToken }))).id;
+  const adminOwned = (await json(await call('/api/notices', { method: 'POST', body: make({ title: 'By admin' }), auth: token }))).id;
+  assert.equal((await call(`/api/notices/${own}`, { method: 'PUT', body: make({ title: 'Teacher edit' }), auth: staffToken })).status, 200);
+  assert.equal((await call(`/api/notices/${adminOwned}`, { method: 'PUT', body: make({ title: 'Hack' }), auth: staffToken })).status, 403);
+  assert.equal((await call(`/api/notices/${adminOwned}`, { method: 'DELETE', auth: staffToken })).status, 403);
+  assert.equal((await call(`/api/notices/${own}`, { method: 'PUT', body: make({ title: 'Admin edit' }), auth: token })).status, 200);
+
+  assert.equal((await call('/api/staff', { auth: staffToken })).status, 403);
+  assert.equal((await call('/api/staff', { method: 'POST', body: { username: 'sneaky', password: 'secret1' }, auth: staffToken })).status, 403);
+
+  const users = await json(await call('/api/staff', { auth: token }));
+  const t1 = users.find(u => u.username === 'teacher1');
+  const adminUser = users.find(u => u.username === 'admin');
+  assert.equal((await call(`/api/staff/${adminUser.id}`, { method: 'DELETE', auth: token })).status, 400);
+  assert.equal((await call(`/api/staff/${t1.id}`, { method: 'DELETE', auth: token })).status, 200);
+  assert.equal((await call('/api/me', { auth: staffToken })).status, 401);
 });
 
 test('login is locked after too many failed attempts', async () => {
