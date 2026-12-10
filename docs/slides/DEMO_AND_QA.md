@@ -1,0 +1,62 @@
+﻿# Demo script and judge Q&A
+
+## Before you go on stage (5 minutes)
+- [ ] Laptop charged, charger plugged in, Wi-Fi not needed (the app runs locally).
+- [ ] Terminal 1: `npm run seed` then `npm start`. Keep the terminal visible so the API request log shows.
+- [ ] Browser tabs open: http://localhost:3000 (student), http://localhost:3000/admin.html (staff).
+- [ ] VS Code open with `db.js`, `server.js` and `notices.db` (SQLite viewer) in tabs.
+- [ ] A small PDF or PNG ready on the desktop for the attachment demo.
+- [ ] A screen recording of the full demo as a backup, in case the live demo fails.
+- [ ] Logged out of the admin page, so you can show the login.
+- [ ] Slides open in presentation mode. Run `npm test` once and note the real pass count; update slide 10 if it differs.
+
+## 5-minute demo script
+| Time | Who | What to do and say |
+|---|---|---|
+| 0:00 | Speaker 1 | Slides 1-3: "Students miss notices because they are scattered. We built one portal." |
+| 0:30 | Speaker 1 | Slide 4: five required features are built, plus extras. |
+| 0:45 | Speaker 2 | LIVE: log in as admin, fill the form, tick Important, attach the file, click Publish. |
+| 1:45 | Speaker 2 | Show the terminal: the POST request lines appear. |
+| 2:00 | Speaker 3 | Open the student page: the new notice is on top, yellow, with a New badge. |
+| 2:30 | Speaker 3 | Search a keyword, click the Exams tab, pick a month in the archive. |
+| 3:15 | Speaker 3 | Open the details page: text, date, attachment preview, copy link. |
+| 3:45 | Speaker 4 | Slides 7-8: architecture and data model, 30 seconds. Show `notices.db` if time. |
+| 4:15 | Speaker 4 | Slide 9-11: roles, tests, and honest AI disclosure. |
+| 4:45 | Speaker 1 | Slide 12-13: impact and next steps. Stop at 5:00. |
+
+Rehearse this twice with a timer. The clock is strict: 5 minutes, then 3 minutes of questions.
+
+## Likely judge questions and honest answers
+Every member must answer in their own words. These are starting points.
+
+**Idea and impact**
+- *What problem does it solve?* Students miss notices spread over WhatsApp, the notice board and word of mouth. One portal keeps everything in one place.
+- *Who uses it?* Staff and teachers publish; students read without logging in.
+- *What would you add with more time?* Email/SMS/push alerts, Nepali language, student accounts and read receipts. (These are not built.)
+
+**Code and architecture**
+- *Walk me through publishing a notice.* The page sends the file to `/api/upload`, then the form to `/api/notices`. The server checks the login, validates the fields and saves the row in SQLite. (See diagram 6.)
+- *Why this stack?* Node.js with Express and built-in SQLite: nothing extra to install, one file for data, easy to run on any laptop.
+- *Where is the database?* `notices.db` in the project folder. SQLite runs inside the Node server. Open it in VS Code to show the two tables.
+- *How would it scale to 10,000 students?* Move to PostgreSQL, add caching and a reverse proxy. Pagination already limits each response to 8 notices.
+- *What if two admins edit the same notice?* The last save wins. A real system would add version checks. (Be honest: we do not handle this.)
+
+**Security**
+- *How are passwords stored?* Hashed with scrypt and a random salt; never as plain text.
+- *What stops a bad file upload?* The server checks the real file content, not the name; only PDF, PNG, JPG and WebP up to 5 MB; files get random names.
+- *What about attacks on the login?* Five wrong attempts lock that address for 10 minutes.
+- *Known limits (say these before they ask):* sessions are kept in memory and reset on restart; the demo passwords must be changed; there is no HTTPS locally.
+
+**AI and ownership**
+- *Which parts did AI write?* Say exactly what the README table says: AI drafted the server, database, pages, tests and diagrams. The team reviewed, ran and tested them.
+- *Show me something AI got wrong and how you fixed it.* Prepare a real example from your session. (For instance: an early version of the admin page had a form-field access problem that was fixed after review.) Use only what your team really saw.
+- *Could you rebuild this part without AI?* Answer for your own part. If the honest answer is "not fully", say what you would need to learn.
+
+**Team**
+- *Who built what?* Fill in the team table in the README and make it match what each person can explain.
+- *Why is there a big commit at hour X?* Explain it honestly. Some commits are larger because features were built together.
+
+## Rules reminders for the day
+- The repo history must stay as it is; do not rewrite or squash commits.
+- All commits after the cutoff are ignored. Push before the deadline.
+- Submit: repo link, README (with setup steps and the AI disclosure), and the slides.

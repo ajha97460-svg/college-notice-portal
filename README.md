@@ -38,6 +38,9 @@ otices.db (neither is committed to git).
 ## Diagrams
 Use case, DFD (level 0 and 1), ER, class, sequence, activity and architecture diagrams are in [docs/DIAGRAMS.md](docs/DIAGRAMS.md).
 
+## Pitch
+Slides: [docs/slides/College-Notice-Portal-Pitch.pptx](docs/slides/College-Notice-Portal-Pitch.pptx). Demo script and judge Q&A: [docs/slides/DEMO_AND_QA.md](docs/slides/DEMO_AND_QA.md).
+
 ## Team and ownership
 | Member | Part owned |
 |---|---|
@@ -55,6 +58,7 @@ AI tool used: Claude (via the YourQuantix assistant). Every AI-assisted part was
 | Research on improvements | Web research on notice board features | (no code) |
 | File attachments, notice date, staff roles | Drafted code, API tests and a browser test script; team to review | server.js, db.js, public/admin.html, public/notice.html, test/api.test.js |
 | System diagrams | Drafted the diagram sources (Mermaid) and rendered images; team to review against the code | docs/DIAGRAMS.md, docs/diagrams/* |
+| Pitch slides, demo script, Q&A prep | Drafted the slide deck and speaking notes; team to review and adapt | docs/slides/* |
 
 ## What we would improve
 - Email or push notifications, file attachments, multiple admin roles
