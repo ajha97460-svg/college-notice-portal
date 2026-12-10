@@ -108,11 +108,39 @@ export function header(active) {
   const staffIn = !!localStorage.getItem('adminToken') || active === 'admin';
   const theme = localStorage.getItem('theme') || 'emerald';
   const options = THEMES.map(([id, label]) => `<option value="${id}"${id === theme ? ' selected' : ''}>${label}</option>`).join('');
-  return `<header><div class="bar">
-    <a class="brand" href="/">${logoSvg(30)}<span>College Notice Board</span></a>
-    <nav><a href="/">Notices</a><a href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a>${staffIn ? '<a href="/admin.html">Dashboard</a>' : ''}
-      <select id="themePicker" aria-label="Theme">${options}</select></nav>
+  return `<header id="siteHeader"><div class="bar">
+    <a class="brand" href="/">${logoSvg(34)}<span>College Notice Board</span></a>
+    <nav><a class="nav-link" href="/">Notices</a>${staffIn ? '<a class="nav-link" href="/admin.html">Dashboard</a>' : ''}
+      <select id="themePicker" aria-label="Theme">${options}</select>
+      <a class="nav-cta" href="/student.html">${name ? 'Hi, ' + esc(name.split(' ')[0]) : 'Student login'}</a></nav>
   </div></header>`;
+}
+
+// header turns into frosted glass once the page is scrolled
+function markScrolled() { document.getElementById('siteHeader')?.classList.toggle('scrolled', window.scrollY > 24); }
+window.addEventListener('scroll', markScrolled, { passive: true });
+window.addEventListener('load', markScrolled);
+
+// sections with class "reveal" fade and rise in when they scroll into view
+export function watchReveals() {
+  const els = document.querySelectorAll('.reveal:not(.in)');
+  if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+  }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  els.forEach(e => io.observe(e));
+}
+
+// count a number up from 0 (skipped when the user prefers reduced motion)
+export function countUp(el, to, ms = 900) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !Number.isFinite(to)) { el.textContent = to; return; }
+  const start = performance.now();
+  const step = now => {
+    const t = Math.min(1, (now - start) / ms);
+    el.textContent = Math.round(to * (1 - Math.pow(1 - t, 3)));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // ---- themes (colours live in style.css; theme.js applies the saved one before the page is drawn) ----
@@ -128,14 +156,14 @@ document.addEventListener('change', e => {
 // ---- 3D tilt: cards lean slightly toward the mouse (only with a mouse, and not when motion is reduced) ----
 if (window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
   document.addEventListener('pointermove', e => {
-    const card = e.target.closest && e.target.closest('.card, .stat');
+    const card = e.target.closest && e.target.closest('.card, .stat, .cat-tile, .step');
     if (!card) return;
     const r = card.getBoundingClientRect();
     card.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 7).toFixed(2) + 'deg');
     card.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - 0.5) * 7).toFixed(2) + 'deg');
   });
   document.addEventListener('pointerout', e => {
-    const card = e.target.closest && e.target.closest('.card, .stat');
+    const card = e.target.closest && e.target.closest('.card, .stat, .cat-tile, .step');
     if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
   });
 }
@@ -166,6 +194,19 @@ export function catIcon(cat) {
 
 // ---- footer on every page ----
 if (typeof document !== 'undefined' && !document.querySelector('footer.site')) {
-  document.body.insertAdjacentHTML('beforeend',
-    `<footer class="site no-print">College Notice &amp; Announcement Portal &middot; <a href="/feed.xml">RSS feed</a> &middot; <a href="/admin.html">Staff login</a> &middot; IT Fest Hackathon 2026</footer>`);
+  document.body.insertAdjacentHTML('beforeend', `
+    <footer class="site no-print">
+      <div class="foot-grid">
+        <div class="foot-brand">
+          <div class="foot-logo">${logoSvg(40)}<strong>College Notice Board</strong></div>
+          <p>One place for every exam date, event and announcement, so no student misses what matters.</p>
+        </div>
+        <div><h4>Explore</h4><a href="/">All notices</a><a href="/student.html">Student login</a><a href="/feed.xml">RSS feed</a></div>
+        <div><h4>For staff</h4><a href="/admin.html">Staff login</a><a href="/admin.html">Publish a notice</a></div>
+        <div><h4>About</h4><span>College Notice &amp; Announcement Portal</span><span>IT Fest Hackathon 2026</span></div>
+      </div>
+      <div class="foot-bottom">Built with care for students and staff. Works on phones, tablets and computers.</div>
+    </footer>`);
 }
+watchReveals();
+window.addEventListener('load', () => { watchReveals(); setTimeout(watchReveals, 600); });

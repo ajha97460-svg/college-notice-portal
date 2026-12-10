@@ -165,7 +165,7 @@ export function startHero3D(container, notices = []) {
   }
 
   // --- mouse: parallax + hover + click ---
-  const hero = container.closest('.hero') || container;
+  const hero = container.closest('.hero2, .hero') || container;
   let tx = 0, ty = 0, cx = 0, cy = 0, hovered = null;
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();

@@ -47,6 +47,8 @@ The database is the file `notices.db` and uploads go in `uploads/`. Browser push
 ## Third-party libraries
 - **express**: web server and routing
 - **web-push**: sends browser push notifications (the push integration was built during the event)
+- **@fontsource-variable/plus-jakarta-sans** (SIL Open Font Licence): the page font, served from this project's own 
+ode_modules, so no Google Fonts or internet is needed.
 - **three** (three.js, MIT licence): draws the 3D notice board in the home page banner. It is served from this project's own 
 ode_modules, so no internet or CDN is needed, and the page falls back to a flat logo when a device has no WebGL.
 

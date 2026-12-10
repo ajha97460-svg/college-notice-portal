@@ -2,6 +2,7 @@
 // Open any page with ?theme=midnight (or emerald, classic, maroon, violet) to switch and remember a theme.
 (function () {
   try {
+    document.documentElement.classList.add('js'); // lets the stylesheet use scroll-reveal effects only when scripts run
     var themes = ['emerald', 'classic', 'maroon', 'violet', 'midnight'];
     var asked = new URLSearchParams(location.search).get('theme');
     if (asked && themes.indexOf(asked) !== -1) localStorage.setItem('theme', asked);

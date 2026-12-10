@@ -233,3 +233,9 @@ test('the 3D library and the favicon are served locally', async () => {
   assert.equal(icon.status, 200);
   assert.match(icon.headers.get('content-type'), /svg/);
 });
+
+test('the page font is served locally', async () => {
+  const res = await fetch(`${base}/vendor/fonts/plus-jakarta-sans-latin-wght-normal.woff2`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /woff2|font|octet/);
+});
