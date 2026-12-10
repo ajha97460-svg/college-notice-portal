@@ -10,7 +10,7 @@
   <link rel="alternate" type="application/rss+xml" title="College notices" href="/feed.xml">
   <link rel="preload" href="/vendor/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- runs before the page is drawn, so the saved Day/Night choice shows with no flash -->
-  <script>try { document.documentElement.classList.add('js'); document.documentElement.dataset.mode = localStorage.getItem('newMode') || 'dark'; } catch (e) {}</script>
+  <script>try { document.documentElement.classList.add('js'); document.documentElement.dataset.mode = localStorage.getItem('newMode') || 'dark'; var l = localStorage.getItem('newLang'); if (!l) l = (String(navigator.language || '').toLowerCase().indexOf('ne') === 0) ? 'ne' : 'en'; document.documentElement.lang = (l === 'ne') ? 'ne' : 'en'; } catch (e) {}</script>
   <style>
 /* =====================================================================
    College Notice Board - the 3D student frontend (public/new.html)
@@ -45,7 +45,7 @@ html[data-mode="light"] {
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 92px; }
-body { margin: 0; font-family: "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+body { margin: 0; font-family: "Plus Jakarta Sans", "Nirmala UI", "Noto Sans Devanagari", "Mangal", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
   background: linear-gradient(180deg, var(--bg), var(--bg2) 60%, var(--bg)); background-attachment: fixed; color: var(--text); line-height: 1.6;
   -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 body.modal-open { overflow: hidden; }
@@ -303,7 +303,16 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
   .chips { margin-top: 12px; gap: 8px; }
   .hero-actions { margin-top: 12px; }
   .ticker-wrap { margin-top: -64px; }
-}@media (prefers-reduced-motion: reduce) {
+}/* ---------- Nepali (Devanagari): no tight letter-spacing, taller lines, no capitals, room for longer words ---------- */
+html[lang="ne"] body { line-height: 1.75; }
+html[lang="ne"] *, html[lang="ne"] *::before, html[lang="ne"] *::after { letter-spacing: normal !important; }
+html[lang="ne"] h1, html[lang="ne"] h2, html[lang="ne"] h3, html[lang="ne"] h4 { line-height: 1.35; }
+html[lang="ne"] .hero h1 { font-size: clamp(2.1rem, 5.4vw, 3.9rem); line-height: 1.3; }
+html[lang="ne"] .badge, html[lang="ne"] .ticker-label, html[lang="ne"] .kicker { text-transform: none; font-size: .8rem; }
+html[lang="ne"] .btn, html[lang="ne"] .tab { line-height: 1.5; }
+#langBtn { font-family: "Nirmala UI", "Noto Sans Devanagari", "Mangal", "Plus Jakarta Sans", sans-serif; white-space: nowrap; }
+@media (max-width: 640px) { #langBtn { padding: 8px 11px; font-size: .84rem; } html[lang="ne"] .hero h1 { font-size: clamp(1.9rem, 8.2vw, 2.2rem); } html[lang="ne"] .nav-links { gap: 2px; } }
+@media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .js .reveal { opacity: 1; transform: none; }
 }
@@ -321,11 +330,12 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
 
   <header id="nav">
     <div class="bar">
-      <a class="brand" href="#top" aria-label="College Notice Board - top"><img src="/logo.png" alt="College Notice Board" width="85" height="58"></a>
-      <nav class="nav-links" aria-label="Main">
-        <a class="opt" href="#notices">Notices</a>
-        <a class="opt" href="#how">How it works</a>
-        <button class="btn ghost icon-btn" id="modeBtn" type="button" aria-label="Switch to day mode" title="Day / Night">&#9728;</button>
+      <a class="brand" href="#top" data-i18n-attr="aria-label:brand.aria" aria-label="College Notice Board - top"><img src="/logo.png" alt="College Notice Board" width="85" height="58"></a>
+      <nav class="nav-links" data-i18n-attr="aria-label:nav.main" aria-label="Main">
+        <a class="opt" href="#notices" data-i18n="nav.notices">Notices</a>
+        <a class="opt" href="#how" data-i18n="nav.how">How it works</a>
+        <button class="btn ghost sm" id="langBtn" type="button" lang="ne" aria-label="Change language to Nepali">नेपाली</button>
+        <button class="btn ghost icon-btn" id="modeBtn" type="button" aria-label="Switch to day mode" data-i18n-attr="title:mode.title" title="Day / Night">&#9728;</button>
         <button class="btn sm" id="acctBtn" type="button">Student login</button>
       </nav>
     </div>
@@ -336,67 +346,67 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
     <section class="hero" aria-labelledby="h1">
       <div class="hero-inner">
         <div class="hero-copy">
-          <span class="eyebrow"><i></i> Live college notice board</span>
-          <h1 id="h1">Never miss a <span class="grad">college notice</span> again.</h1>
-          <p class="lead" id="lead">Exams, events and announcements in one place. Search them, filter them and get notified, with no account needed.</p>
+          <span class="eyebrow"><i></i> <span data-i18n="hero.eyebrow">Live college notice board</span></span>
+          <h1 id="h1" data-i18n-html="hero.h1">Never miss a <span class="grad">college notice</span> again.</h1>
+          <p class="lead" id="lead" data-i18n="hero.lead">Exams, events and announcements in one place. Search them, filter them and get notified, with no account needed.</p>
           <form class="search" id="heroForm" role="search">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input id="heroQ" type="search" placeholder="Search exams, results, holidays..." aria-label="Search notices" autocomplete="off">
-            <button class="btn" type="submit">Search</button>
+            <input id="heroQ" type="search" placeholder="Search exams, results, holidays..." aria-label="Search notices" data-i18n-attr="placeholder:search.ph;aria-label:search.aria" autocomplete="off">
+            <button class="btn" type="submit" data-i18n="search.btn">Search</button>
           </form>
           <div class="chips" id="chips"></div>
           <div class="hero-actions">
-            <a class="btn" href="#notices">Browse notices</a>
-            <button class="btn ghost" id="heroNotify" type="button">&#128276; Get notified</button>
+            <a class="btn" href="#notices" data-i18n="hero.browse">Browse notices</a>
+            <button class="btn ghost" id="heroNotify" type="button" data-i18n="hero.notify">&#128276; Get notified</button>
           </div>
         </div>
       </div>
     </section>
 
     <div class="ticker-wrap" id="tickerWrap" hidden>
-      <div class="ticker" aria-label="Important notices">
-        <span class="ticker-label">Important</span>
+      <div class="ticker" data-i18n-attr="aria-label:ticker.aria" aria-label="Important notices">
+        <span class="ticker-label" data-i18n="ticker.label">Important</span>
         <div class="ticker-track"><div class="ticker-move" id="tickerMove"></div></div>
       </div>
     </div>
 
     <!-- ================= browse ================= -->
     <section class="sec" id="browse">
-      <div class="banner" id="banner" hidden><span id="bannerText"></span><button class="btn ghost" id="bannerClose" type="button">Dismiss</button></div>
-      <div class="head reveal"><div><span class="kicker">Browse</span><h2>Find what you need, fast</h2><p>Pick a category to jump straight to its notices.</p></div></div>
+      <div class="banner" id="banner" hidden><span id="bannerText"></span><button class="btn ghost" id="bannerClose" type="button" data-i18n="banner.dismiss">Dismiss</button></div>
+      <div class="head reveal"><div><span class="kicker" data-i18n="browse.kicker">Browse</span><h2 data-i18n="browse.h2">Find what you need, fast</h2><p data-i18n="browse.p">Pick a category to jump straight to its notices.</p></div></div>
       <div class="cats reveal" id="cats"></div>
     </section>
 
     <section class="sec" id="notices">
-      <div class="head reveal"><div><span class="kicker">Latest</span><h2>Notices</h2></div><span class="muted" id="summary"></span></div>
+      <div class="head reveal"><div><span class="kicker" data-i18n="latest.kicker">Latest</span><h2 data-i18n="latest.h2">Notices</h2></div><span class="muted" id="summary"></span></div>
       <div class="filterbar glass">
         <div class="toolbar">
-          <input type="search" id="q" placeholder="Search notices..." aria-label="Search notices">
-          <select id="department" aria-label="Department"><option value="">All departments</option></select>
-          <select id="semester" aria-label="Semester"><option value="">All semesters</option></select>
-          <select id="month" aria-label="Archive month"><option value="">All dates (archive)</option></select>
-          <button class="btn ghost sm" id="clear" type="button">Clear</button>
+          <input type="search" id="q" placeholder="Search notices..." aria-label="Search notices" data-i18n-attr="placeholder:filter.ph;aria-label:search.aria">
+          <select id="department" aria-label="Department" data-i18n-attr="aria-label:dept.aria"><option value="" data-i18n="dept.all">All departments</option></select>
+          <select id="semester" aria-label="Semester" data-i18n-attr="aria-label:sem.aria"><option value="" data-i18n="sem.all">All semesters</option></select>
+          <select id="month" aria-label="Archive month" data-i18n-attr="aria-label:month.aria"><option value="" data-i18n="month.all">All dates (archive)</option></select>
+          <button class="btn ghost sm" id="clear" type="button" data-i18n="filter.clear">Clear</button>
         </div>
-        <div class="tabs" id="tabs" role="group" aria-label="Category">
-          <button class="tab active" data-cat="" type="button">All</button>
-          <button class="tab" data-cat="exam" type="button">Exams</button>
-          <button class="tab" data-cat="event" type="button">Events</button>
-          <button class="tab" data-cat="general" type="button">General</button>
+        <div class="tabs" id="tabs" role="group" aria-label="Category" data-i18n-attr="aria-label:cat.group">
+          <button class="tab active" data-cat="" type="button" data-i18n="cat.all">All</button>
+          <button class="tab" data-cat="exam" type="button" data-i18n="cat.exam">Exams</button>
+          <button class="tab" data-cat="event" type="button" data-i18n="cat.event">Events</button>
+          <button class="tab" data-cat="general" type="button" data-i18n="cat.general">General</button>
         </div>
       </div>
       <details class="notify glass" id="notifyBox">
-        <summary>&#128276; Get notified about new notices (no login needed)</summary>
+        <summary data-i18n="notify.summary">&#128276; Get notified about new notices (no login needed)</summary>
         <div class="notify-body">
-          <p class="muted" style="margin:0">Choose what you want to hear about. You will get a notification on this device when a matching notice is published.</p>
+          <p class="muted" style="margin:0" data-i18n="notify.intro">Choose what you want to hear about. You will get a notification on this device when a matching notice is published.</p>
           <div class="row">
-            <label>Category <select id="nCategory"><option value="">All categories</option><option value="exam">Exams</option><option value="event">Events</option><option value="general">General</option></select></label>
-            <label>Department <select id="nDepartment"><option value="">All departments</option></select></label>
-            <label>Semester <select id="nSemester"><option value="">All semesters</option></select></label>
+            <label><span data-i18n="notify.category">Category</span> <select id="nCategory"><option value="" data-i18n="cat.allCat">All categories</option><option value="exam" data-i18n="cat.exam">Exams</option><option value="event" data-i18n="cat.event">Events</option><option value="general" data-i18n="cat.general">General</option></select></label>
+            <label><span data-i18n="notify.department">Department</span> <select id="nDepartment"><option value="" data-i18n="dept.all">All departments</option></select></label>
+            <label><span data-i18n="notify.semester">Semester</span> <select id="nSemester"><option value="" data-i18n="sem.all">All semesters</option></select></label>
           </div>
           <div class="row">
             <button class="btn sm" id="nOn" type="button">Turn on notifications</button>
-            <button class="btn ghost sm" id="nOff" type="button" hidden>Turn off</button>
-            <a href="/feed.xml">RSS feed</a>
+            <button class="btn ghost sm" id="nOff" type="button" data-i18n="notify.off" hidden>Turn off</button>
+            <a href="/feed.xml" data-i18n="notify.rss">RSS feed</a>
           </div>
           <div class="muted" id="nStatus" role="status"></div>
         </div>
@@ -407,19 +417,19 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
 
     <!-- ================= how it works ================= -->
     <section class="sec" id="how">
-      <div class="head reveal"><div><span class="kicker">How it works</span><h2>From the office to your pocket</h2><p>Three simple steps keep everyone informed.</p></div></div>
+      <div class="head reveal"><div><span class="kicker" data-i18n="how.kicker">How it works</span><h2 data-i18n="how.h2">From the office to your pocket</h2><p data-i18n="how.p">Three simple steps keep everyone informed.</p></div></div>
       <div class="steps reveal" id="steps"></div>
     </section>
   </main>
 
   <footer class="site">
     <div class="foot">
-      <div><img src="/logo.png" alt="College Notice Board logo" width="117" height="80"><p>One place for every exam date, event and announcement, so no student misses what matters.</p></div>
-      <div><h4>Explore</h4><a href="#notices">All notices</a><a href="#how">How it works</a><a href="/feed.xml">RSS feed</a></div>
-      <div><h4>For staff</h4><a href="/admin.html">Staff login</a><a href="/admin.html">Publish a notice</a></div>
-      <div><h4>About</h4><a href="/classic">Classic view</a><span class="muted">Hackathon 2026</span></div>
+      <div><img src="/logo.png" alt="College Notice Board logo" width="117" height="80"><p data-i18n="foot.tag">One place for every exam date, event and announcement, so no student misses what matters.</p></div>
+      <div><h4 data-i18n="foot.explore">Explore</h4><a href="#notices" data-i18n="foot.all">All notices</a><a href="#how" data-i18n="nav.how">How it works</a><a href="/feed.xml" data-i18n="notify.rss">RSS feed</a></div>
+      <div><h4 data-i18n="foot.staff">For staff</h4><a href="/admin.html" class="foot-staff" data-i18n="foot.staffLogin">Staff login</a><a href="/admin.html" class="foot-staff" data-i18n="foot.publish">Publish a notice</a></div>
+      <div><h4 data-i18n="foot.about">About</h4><a href="/classic" data-i18n="foot.classic">Classic view</a><span class="muted" data-i18n="foot.hackathon">Hackathon 2026</span></div>
     </div>
-    <div class="foot-bottom">Built for students and staff. Works on phones, tablets and computers.</div>
+    <div class="foot-bottom" data-i18n="foot.bottom">Built for students and staff. Works on phones, tablets and computers.</div>
   </footer>
 
   <!-- notice details -->
@@ -434,41 +444,59 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
 
   <!-- ====================================================================== page logic ====================================================================== -->
   <script type="module">
-    import { api, esc, noticeDate, fmtDay, targetLabel, isNew, isExpired, markSeen, isImageFile, monthLabel, countUp, catIcon, studentToken, saveStudent, clearStudent, watchReveals, DEPARTMENTS, SEMESTERS } from '/common.js';
+    import { api, esc, isNew, isExpired, markSeen, isImageFile, countUp, catIcon, studentToken, saveStudent, clearStudent, watchReveals, DEPARTMENTS, SEMESTERS } from '/common.js';
     import { pushProblem, currentSubscription, subscribe, unsubscribe } from '/push.js';
+    // all wording and dates come from i18n.js, in English or Nepali
+    import { t, tn, err, noticeDate, fmtDay, monthLabel, targetLabel, applyStatic, setLang, getLang, LANGS } from '/i18n.js';
 
     const $ = (s, r = document) => r.querySelector(s);
     const state = { q: '', category: '', month: '', department: '', semester: '', page: 1 };
     let me = null;                       // the logged-in student, if any
+    let staffIn = false;                 // a logged-in staff member sees "Dashboard" instead of "Student login"
     let lastFocus = null;
+    let lastData = null;                 // the last page of notices, so a language change can redraw without asking the server again
+    let bannerState = null;
+    const counts = {};                   // live notice count per category
 
-    const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2800); };
+    const toast = msg => { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2800); };
     const goTo = id => $(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    // ---------- navigation bar, Day / Night ----------
+    // ---------- navigation bar, Day / Night, language ----------
     const nav = $('#nav');
     const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 24);
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
     const paintMode = () => {
       const dark = document.documentElement.dataset.mode === 'dark';
       $('#modeBtn').innerHTML = dark ? '&#9728;' : '&#9790;';
-      $('#modeBtn').setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode');
+      $('#modeBtn').setAttribute('aria-label', t(dark ? 'mode.toDay' : 'mode.toNight'));
     };
     $('#modeBtn').addEventListener('click', () => {
       const next = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark';
       document.documentElement.dataset.mode = next; localStorage.setItem('newMode', next); paintMode();
       window.dispatchEvent(new Event('modechange'));
     });
-    paintMode();
+    // The language button shows the OTHER language, so one tap switches.
+    const paintLangButton = () => {
+      const other = getLang() === 'en' ? 'ne' : 'en';
+      const b = $('#langBtn'); b.textContent = LANGS[other]; b.lang = other; b.setAttribute('aria-label', t('lang.aria'));
+    };
+    $('#langBtn').addEventListener('click', () => setLang(getLang() === 'en' ? 'ne' : 'en'));
 
     // ---------- filters ----------
     const deptOpts = DEPARTMENTS.map(d => `<option>${esc(d)}</option>`).join('');
-    const semOpts = SEMESTERS.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
-    $('#department').insertAdjacentHTML('beforeend', deptOpts); $('#semester').insertAdjacentHTML('beforeend', semOpts);
-    $('#nDepartment').insertAdjacentHTML('beforeend', deptOpts); $('#nSemester').insertAdjacentHTML('beforeend', semOpts);
+    const semOpts = () => SEMESTERS.map(s => `<option value="${s}">${esc(t('semester.n', { n: s }))}</option>`).join('');
+    $('#department').insertAdjacentHTML('beforeend', deptOpts); $('#nDepartment').insertAdjacentHTML('beforeend', deptOpts);
+    function fillSemesters() {
+      for (const id of ['semester', 'nSemester']) {
+        const sel = $('#' + id), v = sel.value;
+        [...sel.options].slice(1).forEach(o => o.remove());
+        sel.insertAdjacentHTML('beforeend', semOpts()); sel.value = v;
+      }
+    }
+    fillSemesters();
 
     const refilter = () => { state.page = 1; load(); };
-    const setCategory = cat => { $('#tabs').querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.cat === cat)); state.category = cat; refilter(); };
+    const setCategory = cat => { $('#tabs').querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.cat === cat)); state.category = cat; refilter(); };
     const setQuery = q => { state.q = q.trim(); $('#q').value = state.q; refilter(); };
     let timer;
     $('#q').addEventListener('input', e => { clearTimeout(timer); timer = setTimeout(() => { state.q = e.target.value.trim(); refilter(); }, 250); });
@@ -477,7 +505,7 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
     $('#clear').addEventListener('click', () => {
       Object.assign(state, { q: '', category: '', month: '', department: '', semester: '', page: 1 });
       for (const id of ['q', 'heroQ', 'month', 'department', 'semester']) $('#' + id).value = '';
-      $('#tabs').querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0)); load();
+      $('#tabs').querySelectorAll('.tab').forEach((b, i) => b.classList.toggle('active', i === 0)); load();
     });
     $('#heroForm').addEventListener('submit', e => { e.preventDefault(); setQuery($('#heroQ').value); goTo('#notices'); });
 
@@ -487,48 +515,53 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
       list.innerHTML = '<div class="skel"></div>'.repeat(6);
       const params = new URLSearchParams({ limit: 9 });
       for (const [k, v] of Object.entries(state)) if (v) params.set(k, v);
-      try {
-        const data = await api('/api/notices?' + params);
-        $('#summary').textContent = data.total ? `${data.total} notice${data.total === 1 ? '' : 's'}` : '';
-        if (!data.items.length) { list.innerHTML = '<div class="empty">No notices found. Try clearing the filters.</div>'; pager.innerHTML = ''; return; }
-        list.innerHTML = data.items.map((n, i) => `
-          <a class="card glass${n.is_important ? ' important' : ''}" data-cat="${esc(n.category)}" data-id="${n.id}" style="--i:${i}" href="#/notice/${n.id}">
-            <div class="card-top">${catIcon(n.category)}
-              <div class="meta">
-                <span class="badge ${esc(n.category)}">${esc(n.category)}</span>
-                ${n.is_important ? '<span class="badge important">Important</span>' : ''}
-                ${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}
-                ${me ? (n.is_read === false ? '<span class="badge new">Unread</span>' : '') : (isNew(n) ? '<span class="badge new">New</span>' : '')}
-              </div></div>
-            <h3>${esc(n.title)}</h3>
-            <p>${esc(n.body)}</p>
-            <div class="card-foot"><span>${noticeDate(n)} &middot; ${esc(targetLabel(n))}${n.attachment ? ' &middot; &#128206; Attachment' : ''}</span><span class="more">Read notice</span></div>
-          </a>`).join('');
-        pager.innerHTML = data.pages > 1 ? `
-          <button class="btn ghost sm" id="prev" type="button" ${data.page <= 1 ? 'disabled' : ''}>&larr; Previous</button>
-          <span class="muted">Page ${data.page} of ${data.pages}</span>
-          <button class="btn ghost sm" id="next" type="button" ${data.page >= data.pages ? 'disabled' : ''}>Next &rarr;</button>` : '';
-        $('#prev')?.addEventListener('click', () => { state.page--; load(); goTo('#notices'); });
-        $('#next')?.addEventListener('click', () => { state.page++; load(); goTo('#notices'); });
-      } catch (e) {
-        list.innerHTML = `<div class="empty error">${esc(e.message)} <button class="btn ghost sm" id="retry" type="button">Retry</button></div>`;
+      try { lastData = await api('/api/notices?' + params); renderList(lastData); }
+      catch (e) {
+        lastData = null;
+        list.innerHTML = `<div class="empty error">${esc(err(e.message))} <button class="btn ghost sm" id="retry" type="button">${t('list.retry')}</button></div>`;
         $('#retry').addEventListener('click', load);
       }
     }
+    function renderList(data) {
+      $('#summary').textContent = data.total ? tn('summary', data.total) : '';
+      if (!data.items.length) { list.innerHTML = `<div class="empty">${t('list.empty')}</div>`; pager.innerHTML = ''; return; }
+      list.innerHTML = data.items.map((n, i) => `
+        <a class="card glass${n.is_important ? ' important' : ''}" data-cat="${esc(n.category)}" data-id="${n.id}" style="--i:${i}" href="#/notice/${n.id}">
+          <div class="card-top">${catIcon(n.category)}
+            <div class="meta">
+              <span class="badge ${esc(n.category)}">${esc(t('cat.' + n.category))}</span>
+              ${n.is_important ? `<span class="badge important">${t('badge.important')}</span>` : ''}
+              ${isExpired(n) ? `<span class="badge expired">${t('badge.expired')}</span>` : ''}
+              ${me ? (n.is_read === false ? `<span class="badge new">${t('badge.unread')}</span>` : '') : (isNew(n) ? `<span class="badge new">${t('badge.new')}</span>` : '')}
+            </div></div>
+          <h3>${esc(n.title)}</h3>
+          <p>${esc(n.body)}</p>
+          <div class="card-foot"><span>${noticeDate(n)} &middot; ${esc(targetLabel(n))}${n.attachment ? ` &middot; &#128206; ${t('card.attachment')}` : ''}</span><span class="more">${t('card.read')}</span></div>
+        </a>`).join('');
+      pager.innerHTML = data.pages > 1 ? `
+        <button class="btn ghost sm" id="prev" type="button" ${data.page <= 1 ? 'disabled' : ''}>&larr; ${t('pager.prev')}</button>
+        <span class="muted">${t('pager.page', { p: data.page, n: data.pages })}</span>
+        <button class="btn ghost sm" id="next" type="button" ${data.page >= data.pages ? 'disabled' : ''}>${t('pager.next')} &rarr;</button>` : '';
+      $('#prev')?.addEventListener('click', () => { state.page--; load(); goTo('#notices'); });
+      $('#next')?.addEventListener('click', () => { state.page++; load(); goTo('#notices'); });
+    }
     async function loadArchive() {
-      try { const months = await api('/api/archive');
-        $('#month').innerHTML = '<option value="">All dates (archive)</option>' + months.map(m => `<option value="${m.month}">${monthLabel(m.month)} (${m.count})</option>`).join('');
+      try {
+        const months = await api('/api/archive'); const keep = state.month;
+        $('#month').innerHTML = `<option value="">${t('month.all')}</option>` + months.map(m => `<option value="${m.month}">${esc(monthLabel(m.month))} (${m.count})</option>`).join('');
+        $('#month').value = keep;
       } catch { /* the list shows errors */ }
     }
 
     // ---------- hero numbers, ticker, category tiles, steps ----------
+    function paintLead() { $('#lead').textContent = me ? t('hero.welcome', { name: me.name.split(' ')[0], dept: me.department, sem: me.semester }) : t('hero.lead'); }
     async function fillHero() {
-      if (me) $('#lead').textContent = `Welcome back, ${me.name.split(' ')[0]}. Showing notices for ${me.department}, semester ${me.semester}.`;
+      paintLead();
       try {
         const [all, imp] = await Promise.all([api('/api/notices?limit=1'), api('/api/notices?limit=1&important=1')]);
         const chip = (n, l) => `<span class="chip"><strong data-n="${n}">0</strong> ${l}</span>`;
         const box = $('#chips');
-        box.innerHTML = chip(all.total, all.total === 1 ? 'live notice' : 'live notices') + chip(imp.total, 'important') + (me ? chip(me.unread, 'unread for you') : '');
+        box.innerHTML = chip(all.total, tn('chip.live', all.total).replace(/^\d+\s*/, '')) + chip(imp.total, t('chip.important')) + (me ? chip(me.unread, t('chip.unread')) : '');
         box.querySelectorAll('strong[data-n]').forEach(el => countUp(el, Number(el.dataset.n)));
       } catch { /* optional */ }
     }
@@ -539,28 +572,33 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
         $('#tickerMove').innerHTML = items + items; $('#tickerWrap').hidden = false;
       } catch { /* optional */ }
     }
-    const CATS = [['exam', 'Exams', 'Schedules, results and rules'], ['event', 'Events', 'Fests, talks and activities'], ['general', 'General', 'Everything else you should know']];
-    $('#cats').innerHTML = CATS.map(([id, label, sub]) => `
-      <button type="button" class="cat-tile glass" data-cat="${id}" aria-label="Show ${label} notices">${catIcon(id)}
-        <span class="cat-text"><strong>${label}</strong><span>${sub}</span></span><span class="cat-count" id="count-${id}">&nbsp;</span></button>`).join('');
-    $('#cats').addEventListener('click', e => { const t = e.target.closest('.cat-tile'); if (t) { setCategory(t.dataset.cat); goTo('#notices'); } });
-    async function fillCounts() { for (const [id] of CATS) { try { countUp($('#count-' + id), (await api(`/api/notices?category=${id}&limit=1`)).total); } catch { /* optional */ } } }
+    const CATS = ['exam', 'event', 'general'];
+    function renderCats() {
+      $('#cats').innerHTML = CATS.map(id => `
+        <button type="button" class="cat-tile glass" data-cat="${id}" aria-label="${esc(t('cat.show', { cat: t('cat.' + id) }))}">${catIcon(id)}
+          <span class="cat-text"><strong>${t('cat.' + id)}</strong><span>${t('cat.' + id + '.sub')}</span></span><span class="cat-count" id="count-${id}">${counts[id] ?? '&nbsp;'}</span></button>`).join('');
+    }
+    $('#cats').addEventListener('click', e => { const b = e.target.closest('.cat-tile'); if (b) { setCategory(b.dataset.cat); goTo('#notices'); } });
+    async function fillCounts() { for (const id of CATS) { try { counts[id] = (await api(`/api/notices?category=${id}&limit=1`)).total; countUp($('#count-' + id), counts[id]); } catch { /* optional */ } } }
     const tile = (paths, cat) => `<span class="card-icon" data-cat="${cat}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg></span>`;
-    $('#steps').innerHTML = [
-      ['1', tile('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', 'exam'), 'Staff publish', 'Teachers and the office write a notice once, choose who it is for and mark it important if it is urgent.'],
-      ['2', tile('<path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 01-3.4 0"/>', 'event'), 'Students get notified', 'Notices appear here at once, and browser alerts, the RSS feed and WhatsApp sharing carry them further.'],
-      ['3', tile('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 'general'), 'Find anything later', 'Search by keyword, filter by category, department or semester, and browse the archive by month.'],
-    ].map(([n, icon, t, p]) => `<div class="step glass">${`<span class="step-no">${n}</span>`}${icon}<h3>${t}</h3><p>${p}</p></div>`).join('');
-    watchReveals();
+    const STEP_ICONS = [
+      ['1', tile('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', 'exam')],
+      ['2', tile('<path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 01-3.4 0"/>', 'event')],
+      ['3', tile('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 'general')],
+    ];
+    function renderSteps() {
+      $('#steps').innerHTML = STEP_ICONS.map(([n, icon]) => `<div class="step glass"><span class="step-no">${n}</span>${icon}<h3>${t('step' + n + '.t')}</h3><p>${t('step' + n + '.p')}</p></div>`).join('');
+    }
 
     // ---------- notice details (opens from the address: #/notice/12, so every notice has a shareable link) ----------
     const modal = $('#noticeModal'), sheet = $('#sheet');
     const focusables = root => [...root.querySelectorAll('a[href], button:not(:disabled), input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(e => e.offsetParent !== null);
     function openModal(el) { lastFocus = document.activeElement; el.hidden = false; document.body.classList.add('modal-open'); }
     function closeModal(el) { el.hidden = true; if ($('#noticeModal').hidden && $('#acctModal').hidden) document.body.classList.remove('modal-open'); lastFocus?.focus?.(); }
+    const closeBtn = () => `<button class="close" type="button" aria-label="${esc(t('d.close'))}">&times;</button>`;
     async function showNotice(id) {
       sheet.style.setProperty('--cat', 'var(--line)');
-      sheet.innerHTML = '<button class="close" type="button" aria-label="Close">&times;</button><div class="skel" style="height:260px"></div>';
+      sheet.innerHTML = closeBtn() + '<div class="skel" style="height:260px"></div>';
       if (modal.hidden) openModal(modal);
       sheet.querySelector('.close').addEventListener('click', closeNotice);
       try {
@@ -568,42 +606,42 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
         markSeen(n.id);
         sheet.dataset.cat = n.category;
         sheet.innerHTML = `
-          <button class="close" type="button" aria-label="Close">&times;</button>
+          ${closeBtn()}
           <div class="d-head" data-cat="${esc(n.category)}">${catIcon(n.category).replace('card-icon', 'card-icon big')}
             <div class="d-title">
-              <div class="meta"><span class="badge ${esc(n.category)}">${esc(n.category)}</span>${n.is_important ? '<span class="badge important">Important</span>' : ''}${isExpired(n) ? '<span class="badge expired">Expired</span>' : ''}<span class="muted">${noticeDate(n)}</span></div>
+              <div class="meta"><span class="badge ${esc(n.category)}">${esc(t('cat.' + n.category))}</span>${n.is_important ? `<span class="badge important">${t('badge.important')}</span>` : ''}${isExpired(n) ? `<span class="badge expired">${t('badge.expired')}</span>` : ''}<span class="muted">${noticeDate(n)}</span></div>
               <h2 id="dTitle">${esc(n.title)}</h2>
-              <p class="muted" style="margin:0">For: ${esc(targetLabel(n))}${n.expires_at ? ` &middot; Valid until ${fmtDay(n.expires_at)}` : ''}</p>
+              <p class="muted" style="margin:0">${esc(t('d.for', { t: targetLabel(n) }))}${n.expires_at ? ` &middot; ${esc(t('d.valid', { d: fmtDay(n.expires_at) }))}` : ''}</p>
             </div></div>
           <div class="d-body">${esc(n.body)}</div>
-          ${n.link ? `<p><a href="${esc(n.link)}" target="_blank" rel="noopener">Open related link &rarr;</a></p>` : ''}
-          ${n.attachment ? `<div class="attach"><strong>Attachment</strong>
-            ${isImageFile(n.attachment) ? `<a href="/uploads/${esc(n.attachment)}" target="_blank" rel="noopener"><img src="/uploads/${esc(n.attachment)}" alt="${esc(n.attachment_name || 'Attachment')}"></a>` : ''}
-            <a href="/uploads/${esc(n.attachment)}" target="_blank" rel="noopener" download="${esc(n.attachment_name || n.attachment)}">Download ${esc(n.attachment_name || n.attachment)}</a></div>` : ''}
+          ${n.link ? `<p><a href="${esc(n.link)}" target="_blank" rel="noopener">${t('d.link')} &rarr;</a></p>` : ''}
+          ${n.attachment ? `<div class="attach"><strong>${t('d.attachment')}</strong>
+            ${isImageFile(n.attachment) ? `<a href="/uploads/${esc(n.attachment)}" target="_blank" rel="noopener"><img src="/uploads/${esc(n.attachment)}" alt="${esc(n.attachment_name || t('d.attachment'))}"></a>` : ''}
+            <a href="/uploads/${esc(n.attachment)}" target="_blank" rel="noopener" download="${esc(n.attachment_name || n.attachment)}">${esc(t('d.download', { name: n.attachment_name || n.attachment }))}</a></div>` : ''}
           <div class="actions">
-            <button class="btn sm" id="dCopy" type="button">Copy link</button>
-            <button class="btn ghost sm" id="dPrint" type="button">Print</button>
-            <button class="btn ghost sm" id="dWa" type="button">Share on WhatsApp</button>
+            <button class="btn sm" id="dCopy" type="button">${t('d.copy')}</button>
+            <button class="btn ghost sm" id="dPrint" type="button">${t('d.print')}</button>
+            <button class="btn ghost sm" id="dWa" type="button">${t('d.wa')}</button>
           </div>`;
-        document.title = n.title + ' - College Notice Board';
+        document.title = n.title + t('title.suffix');
         sheet.querySelector('.close').addEventListener('click', closeNotice);
         const url = location.origin + location.pathname + '#/notice/' + n.id;
-        $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast('Copy failed - copy the address bar instead'); } });
+        $('#dCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); toast(t('d.copied')); } catch { toast(t('d.copyFail')); } });
         $('#dPrint').addEventListener('click', () => window.print());
         $('#dWa').addEventListener('click', () => {
           const short = n.body.length > 200 ? n.body.slice(0, 200) + '...' : n.body;
-          window.open('https://wa.me/?text=' + encodeURIComponent(`${n.is_important ? '*IMPORTANT* ' : ''}*${n.title}*\n${short}\n${url}`), '_blank', 'noopener');
+          window.open('https://wa.me/?text=' + encodeURIComponent(`${n.is_important ? t('wa.important') : ''}*${n.title}*\n${short}\n${url}`), '_blank', 'noopener');
         });
         sheet.querySelector('.close').focus();
         // a student's unread count and this card's "Unread" badge update at once
         document.querySelector(`.card[data-id="${n.id}"] .badge.new`)?.remove();
         if (me) refreshMe(false);
       } catch (e) {
-        sheet.innerHTML = `<button class="close" type="button" aria-label="Close">&times;</button><h2 id="dTitle">Notice not found</h2><p class="muted">${esc(e.message)}</p><div class="actions"><button class="btn sm" id="dBack" type="button">Back to notices</button></div>`;
+        sheet.innerHTML = `${closeBtn()}<h2 id="dTitle">${t('d.notFound')}</h2><p class="muted">${esc(err(e.message))}</p><div class="actions"><button class="btn sm" id="dBack" type="button">${t('d.back')}</button></div>`;
         sheet.querySelector('.close').addEventListener('click', closeNotice); $('#dBack').addEventListener('click', closeNotice);
       }
     }
-    function hideNotice() { if (!modal.hidden) { closeModal(modal); document.title = 'College Notice Board - every exam date, event and announcement in 3D'; } }
+    function hideNotice() { if (!modal.hidden) { closeModal(modal); document.title = t('title'); } }
     function closeNotice() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); hideNotice(); }
     function route() { const m = location.hash.match(/^#\/notice\/(\d+)$/); if (m) showNotice(Number(m[1])); else hideNotice(); }
     window.addEventListener('hashchange', route);
@@ -611,7 +649,11 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
 
     // ---------- student account ----------
     const acct = $('#acctModal'), acctSheet = $('#acctSheet');
-    function paintAccountButton() { if ($('#acctBtn').tagName === 'A') return; $('#acctBtn').textContent = me ? `Hi, ${me.name.split(' ')[0]}${me.unread ? ' (' + me.unread + ')' : ''}` : 'Student login'; }
+    function paintAccountButton() {
+      const b = $('#acctBtn');
+      if (b.tagName === 'A') { b.textContent = t('nav.dashboard'); return; }
+      b.textContent = me ? t('nav.hi', { name: me.name.split(' ')[0] }) + (me.unread ? ' (' + me.unread + ')' : '') : t('nav.studentLogin');
+    }
     async function refreshMe(applyFilters) {
       if (!studentToken()) { me = null; paintAccountButton(); return; }
       try { me = await api('/api/student/me'); if (applyFilters) { state.department = me.department; state.semester = String(me.semester); $('#department').value = me.department; $('#semester').value = String(me.semester); $('#nDepartment').value = me.department; $('#nSemester').value = String(me.semester); } }
@@ -620,41 +662,41 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
     }
     function renderAccount(tab = 'login') {
       acctSheet.style.setProperty('--cat', 'var(--primary)');
-      const head = '<button class="close" type="button" aria-label="Close">&times;</button><div class="auth-logo"><img src="/logo.png" alt="" width="140" height="96"></div>';
+      const head = closeBtn() + '<div class="auth-logo"><img src="/logo.png" alt="" width="140" height="96"></div>';
       if (me) {
-        acctSheet.innerHTML = head + `<h2 id="aTitle" style="text-align:center">Hello, ${esc(me.name.split(' ')[0])}</h2>
+        acctSheet.innerHTML = head + `<h2 id="aTitle" style="text-align:center">${esc(t('a.hello', { name: me.name.split(' ')[0] }))}</h2>
           <div class="profile"><strong>${esc(me.name)} (${esc(me.student_id)})</strong>
-            <span class="muted">${me.unread ? `You have ${me.unread} unread notice${me.unread === 1 ? '' : 's'} for ${esc(me.department)}, semester ${me.semester}.` : 'You are all caught up.'}</span></div>
+            <span class="muted">${me.unread ? esc(tn('a.unread', me.unread, { dept: me.department, sem: me.semester })) : t('a.caughtUp')}</span></div>
           <form class="form" id="profileForm"><div class="row">
-            <label>Department <select name="department" required>${deptOpts}</select></label>
-            <label>Semester <select name="semester" required>${semOpts}</select></label></div>
+            <label>${t('notify.department')} <select name="department" required>${deptOpts}</select></label>
+            <label>${t('notify.semester')} <select name="semester" required>${semOpts()}</select></label></div>
             <p class="error" id="aErr" role="alert"></p>
-            <div class="actions" style="margin-top:0"><button class="btn sm" type="submit">Save</button><button class="btn ghost sm" id="aLogout" type="button">Log out</button></div></form>`;
+            <div class="actions" style="margin-top:0"><button class="btn sm" type="submit">${t('a.save')}</button><button class="btn ghost sm" id="aLogout" type="button">${t('a.logout')}</button></div></form>`;
         const f = $('#profileForm'); f.elements.department.value = me.department; f.elements.semester.value = me.semester;
-        f.addEventListener('submit', async e => { e.preventDefault(); try { await api('/api/student/profile', { method: 'PUT', body: JSON.stringify(Object.fromEntries(new FormData(f))) }); await refreshMe(true); renderAccount(); toast('Saved'); fillHero(); load(); } catch (er) { $('#aErr').textContent = er.message; } });
-        $('#aLogout').addEventListener('click', async () => { try { await api('/api/student/logout', { method: 'POST' }); } catch {} clearStudent(); me = null; Object.assign(state, { department: '', semester: '' }); $('#department').value = ''; $('#semester').value = ''; paintAccountButton(); closeAcct(); toast('Logged out'); fillHero(); load(); });
+        f.addEventListener('submit', async e => { e.preventDefault(); try { await api('/api/student/profile', { method: 'PUT', body: JSON.stringify(Object.fromEntries(new FormData(f))) }); await refreshMe(true); renderAccount(); toast(t('a.saved')); fillHero(); load(); } catch (er) { $('#aErr').textContent = err(er.message); } });
+        $('#aLogout').addEventListener('click', async () => { try { await api('/api/student/logout', { method: 'POST' }); } catch {} clearStudent(); me = null; Object.assign(state, { department: '', semester: '' }); $('#department').value = ''; $('#semester').value = ''; paintAccountButton(); closeAcct(); toast(t('a.loggedOut')); fillHero(); load(); });
       } else {
-        acctSheet.innerHTML = head + `<h2 id="aTitle" style="text-align:center">Student account</h2>
-          <p class="muted" style="text-align:center;margin:8px 0 0">Reading notices never needs a login. An account gives you notices for your own department and semester, and unread tracking.</p>
-          <div class="tabs" style="justify-content:center"><button class="tab ${tab === 'login' ? 'active' : ''}" data-tab="login" type="button">Log in</button><button class="tab ${tab === 'register' ? 'active' : ''}" data-tab="register" type="button">Register</button></div>
+        acctSheet.innerHTML = head + `<h2 id="aTitle" style="text-align:center">${t('a.title')}</h2>
+          <p class="muted" style="text-align:center;margin:8px 0 0">${t('a.sub')}</p>
+          <div class="tabs" style="justify-content:center"><button class="tab ${tab === 'login' ? 'active' : ''}" data-tab="login" type="button">${t('a.login')}</button><button class="tab ${tab === 'register' ? 'active' : ''}" data-tab="register" type="button">${t('a.register')}</button></div>
           <form class="form" id="loginForm" ${tab === 'login' ? '' : 'hidden'}>
-            <label>Student ID <input name="student_id" required autocomplete="username"></label>
-            <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
-            <p class="error" id="aErr" role="alert"></p><button class="btn" type="submit">Log in</button></form>
+            <label>${t('a.studentId')} <input name="student_id" required autocomplete="username"></label>
+            <label>${t('a.password')} <input name="password" type="password" required autocomplete="current-password"></label>
+            <p class="error" id="aErr" role="alert"></p><button class="btn" type="submit">${t('a.login')}</button></form>
           <form class="form" id="regForm" ${tab === 'register' ? '' : 'hidden'}>
-            <label>College registration code <input name="code" required autocomplete="off" placeholder="Ask the college office"></label>
-            <label>Student ID / roll number <input name="student_id" required minlength="3" maxlength="30" autocomplete="username"></label>
-            <label>Full name <input name="name" required minlength="2" maxlength="80" autocomplete="name"></label>
-            <div class="row"><label>Department <select name="department" required><option value="">Choose...</option>${deptOpts}</select></label>
-              <label>Semester <select name="semester" required><option value="">Choose...</option>${semOpts}</select></label></div>
-            <label>Password (at least 6 characters) <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
-            <p class="error" id="aErr2" role="alert"></p><button class="btn" type="submit">Create account</button></form>`;
+            <label>${t('a.code')} <input name="code" required autocomplete="off" placeholder="${esc(t('a.codePh'))}"></label>
+            <label>${t('a.sid')} <input name="student_id" required minlength="3" maxlength="30" autocomplete="username"></label>
+            <label>${t('a.name')} <input name="name" required minlength="2" maxlength="80" autocomplete="name"></label>
+            <div class="row"><label>${t('notify.department')} <select name="department" required><option value="">${t('a.choose')}</option>${deptOpts}</select></label>
+              <label>${t('notify.semester')} <select name="semester" required><option value="">${t('a.choose')}</option>${semOpts()}</select></label></div>
+            <label>${t('a.pw6')} <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+            <p class="error" id="aErr2" role="alert"></p><button class="btn" type="submit">${t('a.create')}</button></form>`;
         acctSheet.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => renderAccount(b.dataset.tab)));
         const submit = (form, path, errId) => form.addEventListener('submit', async e => {
           e.preventDefault(); const btn = form.querySelector('button[type=submit]'); btn.disabled = true; $(errId).textContent = '';
           try { const data = await api(path, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) });
-            saveStudent(data.token, data.student); await refreshMe(true); closeAcct(); toast(`Welcome, ${data.student.name.split(' ')[0]}`); fillHero(); showWhatsNew(); load();
-          } catch (er) { $(errId).textContent = er.message; } finally { btn.disabled = false; } });
+            saveStudent(data.token, data.student); await refreshMe(true); closeAcct(); toast(t('a.welcome', { name: data.student.name.split(' ')[0] })); fillHero(); showWhatsNew(); load();
+          } catch (er) { $(errId).textContent = err(er.message); } finally { btn.disabled = false; } });
         submit($('#loginForm'), '/api/student/login', '#aErr'); submit($('#regForm'), '/api/student/register', '#aErr2');
       }
       acctSheet.querySelector('.close').addEventListener('click', closeAcct);
@@ -674,48 +716,68 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
     });
 
     // ---------- "new since your last visit" / unread banner ----------
+    function paintBanner() {
+      const s = bannerState; if (!s) return;
+      $('#bannerText').textContent = s.kind === 'caught' ? t('banner.caughtUp', { name: s.name })
+        : s.kind === 'unread' ? tn('banner.unread', s.n, { name: s.name, dept: s.dept, sem: s.sem }) : tn('banner.since', s.n);
+      $('#banner').hidden = false;
+    }
     const sqlNow = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
     async function showWhatsNew() {
-      const b = $('#banner');
-      if (me) { const first = me.name.split(' ')[0];
-        $('#bannerText').textContent = me.unread ? `Hi ${first}, you have ${me.unread} unread notice${me.unread === 1 ? '' : 's'} for ${me.department}, semester ${me.semester}.` : `Hi ${first}, you are all caught up.`;
-        b.hidden = false; return; }
+      if (me) {
+        const name = me.name.split(' ')[0];
+        bannerState = me.unread ? { kind: 'unread', name, n: me.unread, dept: me.department, sem: me.semester } : { kind: 'caught', name };
+        paintBanner(); return;
+      }
       const last = localStorage.getItem('newLastVisit'); localStorage.setItem('newLastVisit', sqlNow());
       if (!last) return;
       try { const r = await api('/api/notices?limit=1&since=' + encodeURIComponent(last));
-        if (r.total > 0) { $('#bannerText').textContent = `${r.total} new notice${r.total === 1 ? '' : 's'} since your last visit.`; b.hidden = false; } } catch { /* optional */ }
+        if (r.total > 0) { bannerState = { kind: 'since', n: r.total }; paintBanner(); } } catch { /* optional */ }
     }
-    $('#bannerClose').addEventListener('click', () => { $('#banner').hidden = true; });
+    $('#bannerClose').addEventListener('click', () => { bannerState = null; $('#banner').hidden = true; });
 
     // ---------- notifications panel ----------
     const nOn = $('#nOn'), nOff = $('#nOff'), nStatus = $('#nStatus');
     async function refreshNotify() {
       const problem = pushProblem(), sub = await currentSubscription();
-      nOff.hidden = !sub; nOn.textContent = sub ? 'Update my choices' : 'Turn on notifications'; nOn.disabled = !!problem && !sub;
-      nStatus.textContent = sub ? 'Notifications are ON for this device.' : problem;
+      nOff.hidden = !sub; nOn.textContent = t(sub ? 'notify.update' : 'notify.on'); nOn.disabled = !!problem && !sub;
+      nStatus.textContent = sub ? t('notify.isOn') : err(problem);
     }
     nOn.addEventListener('click', async () => {
-      nOn.disabled = true; nStatus.textContent = 'Working...';
-      try { await subscribe({ category: $('#nCategory').value, department: $('#nDepartment').value, semester: $('#nSemester').value }); nStatus.textContent = 'Done. You will be notified about matching notices.'; }
-      catch (e) { nStatus.textContent = e.message; }
+      nOn.disabled = true; nStatus.textContent = t('notify.working');
+      try { await subscribe({ category: $('#nCategory').value, department: $('#nDepartment').value, semester: $('#nSemester').value }); nStatus.textContent = t('notify.done'); }
+      catch (e) { nStatus.textContent = err(e.message); }
       nOn.disabled = false; refreshNotify();
     });
-    nOff.addEventListener('click', async () => { await unsubscribe(); nStatus.textContent = 'Notifications are off.'; refreshNotify(); });
+    nOff.addEventListener('click', async () => { await unsubscribe(); nStatus.textContent = t('notify.isOff'); refreshNotify(); });
     $('#heroNotify').addEventListener('click', () => { const b = $('#notifyBox'); b.open = true; goTo('#notices'); setTimeout(() => b.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); });
 
     // ---------- logged-in staff see Dashboard instead of Student login ----------
+    function paintStaff() { if (staffIn) document.querySelectorAll('footer a.foot-staff').forEach(x => { x.textContent = t('nav.dashboard'); }); }
     async function staffCheck() {
       const token = localStorage.getItem('adminToken'); if (!token) return;
       let ok = false;
       try { ok = (await fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } })).status !== 401; } catch { return; }
       if (!ok) { localStorage.removeItem('adminToken'); return; }
       const b = $('#acctBtn'); const a = document.createElement('a');
-      a.id = 'acctBtn'; a.className = b.className; a.href = '/admin.html'; a.textContent = 'Dashboard'; b.replaceWith(a);
-      document.querySelectorAll('footer a[href="/admin.html"]').forEach(x => { x.textContent = 'Dashboard'; });
+      a.id = 'acctBtn'; a.className = b.className; a.href = '/admin.html'; b.replaceWith(a);
+      staffIn = true; paintAccountButton(); paintStaff();
     }
+
+    // ---------- language: redraw everything that has words in it ----------
+    function renderLang() {
+      applyStatic();                       // fixed text, placeholders, labels, page language
+      fillSemesters(); paintMode(); paintLangButton(); paintAccountButton(); paintLead(); paintBanner(); paintStaff();
+      renderCats(); renderSteps(); loadArchive(); refreshNotify();
+      if (lastData) renderList(lastData);
+      fillHero();
+      document.title = modal.hidden ? t('title') : document.title;
+    }
+    window.addEventListener('langchange', renderLang);
 
     // ---------- start ----------
     (async function start() {
+      renderCats(); renderSteps(); applyStatic(); paintLangButton(); paintMode(); watchReveals();
       await refreshMe(true);
       staffCheck(); refreshNotify(); showWhatsNew(); loadArchive(); load(); fillHero(); fillTicker(); fillCounts();
       route();                                    // a shared link such as #/notice/5 opens straight away
@@ -729,8 +791,8 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
        with orbit rings and stars. It follows the mouse, turns and rises as you scroll, slows when you hover a card, and a click opens that notice.
        If the device has no WebGL the page simply keeps its gradient background. */
     (async () => {
-      let THREE;
-      try { THREE = await import('/vendor/three/three.module.js'); } catch { document.documentElement.classList.add('no3d'); return; }
+      let THREE, I;
+      try { THREE = await import('/vendor/three/three.module.js'); I = await import('/i18n.js'); } catch { document.documentElement.classList.add('no3d'); return; }
       const canvas = document.getElementById('bg3d');
       let renderer;
       try {
@@ -766,18 +828,18 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
         const gl = g.createRadialGradient(560, 20, 10, 560, 20, 320); gl.addColorStop(0, 'rgba(255,255,255,.22)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(0, 0, 640, 420);
         g.fillStyle = accent; g.fillRect(0, 0, 14, 420); g.restore();
         roundRect(g, 1.5, 1.5, 637, 417, 39); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 3; g.stroke();
-        const font = (px, w = '') => `${w} ${px}px "Plus Jakarta Sans", system-ui, "Segoe UI", Arial, sans-serif`.trim();
-        const label = String(n.category || '').toUpperCase(); g.font = font(24, '700');
+        const font = (px, w = '') => `${w} ${px}px "Plus Jakarta Sans", "Nirmala UI", "Noto Sans Devanagari", "Mangal", system-ui, "Segoe UI", Arial, sans-serif`.trim();
+        const label = (n.category ? I.t('cat.' + n.category) : '').toUpperCase(); g.font = font(24, '700');
         const cw = g.measureText(label).width + 40; roundRect(g, 44, 38, cw, 44, 22); g.fillStyle = accent; g.fill();
         g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(label, 64, 61);
-        if (n.is_important) { g.fillStyle = '#ffd166'; g.fillText('\u2605 IMPORTANT', 44 + cw + 18, 61); }
+        if (n.is_important) { g.fillStyle = '#ffd166'; g.fillText('\u2605 ' + I.t('badge.important').toUpperCase(), 44 + cw + 18, 61); }
         const wrap = (text, max, lines) => { const out = []; let line = ''; for (const w of String(text).split(/\s+/)) { const t = line ? line + ' ' + w : w;
             if (g.measureText(t).width > max && line) { out.push(line); line = w; if (out.length === lines) break; } else line = t; }
           if (out.length < lines && line) out.push(line);
           if (out.length === lines && out.join(' ').length < String(text).trim().length) out[lines - 1] = out[lines - 1].replace(/\s*\S{0,2}$/, '') + '...'; return out; };
         g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = font(44, '800'); wrap(n.title, 550, 3).forEach((l, i) => g.fillText(l, 44, 148 + i * 54));
         g.fillStyle = 'rgba(255,255,255,.7)'; g.font = font(26); wrap(n.body, 550, 2).forEach((l, i) => g.fillText(l, 44, 312 + i * 34));
-        g.fillStyle = accent; g.font = font(26, '700'); g.fillText('Read notice \u2192', 44, 402);
+        g.fillStyle = accent; g.font = font(26, '700'); g.fillText(I.t('card.read') + ' \u2192', 44, 402);
         const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
       }
 
@@ -788,7 +850,7 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
         const m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), mat);
         const a = i * (Math.PI * 2 * 0.62 / Math.max(N - 1, 1)) * (N > 1 ? 1.6 : 0) + 0.4;
         const holder = new THREE.Group(); holder.userData = { id: n.id, angle: a, y: (i - (N - 1) / 2) * STEP, phase: i * 1.1, lift: 0 };
-        m.userData.holder = holder; holder.add(m); root.add(holder); cards.push(m);
+        m.userData.holder = holder; m.userData.n = n; holder.add(m); root.add(holder); cards.push(m);
       });
 
       // crystal core, rings, stars
@@ -805,6 +867,8 @@ footer.site { margin-top: 90px; background: color-mix(in srgb, var(--solid) 88%,
       const recolor = () => { const t = tint(), a = accent(); wire.material.color.copy(t); rings.forEach(r => r.material.color.copy(t)); stars.material.color.copy(t);
         gem.material.color.copy(a); gem.material.emissive.copy(a); glow.color.copy(a); if (reduce) draw(); };
       window.addEventListener('modechange', recolor);
+      // the words on the floating cards follow the chosen language
+      window.addEventListener('langchange', () => { cards.forEach(m => { m.material.map?.dispose(); m.material.map = cardTexture(m.userData.n); m.material.needsUpdate = true; }); if (reduce) draw(); });
 
       // layout: on wide screens the scene sits to the right of the headline, on phones it sits low and smaller
       const DIST = 12.5; let wide = true;

@@ -279,3 +279,12 @@ test('/favicon.ico (asked for by every browser) leads to the real icon instead o
   assert.equal(res.status, 301);
   assert.equal(res.headers.get('location'), '/favicon.png');
 });
+
+test('the English / Nepali wording file is served and holds both languages', async () => {
+  const res = await fetch(`${base}/i18n.js`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /javascript/);
+  const text = await res.text();
+  assert.match(text, /export function t\(/);
+  assert.match(text, /\u0915\u0932\u0947\u091c\u0915\u094b/, 'the Nepali list is present');
+});

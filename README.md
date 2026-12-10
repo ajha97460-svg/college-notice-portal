@@ -18,6 +18,7 @@ Additional features:
 - **Student accounts** for college members: register with a college registration code (or be added by an admin), then see notices for their own department and semester, with unread tracking on every device. Reading notices without an account still works.
 - Targeting by department and semester, optional expiry date (hidden from the main list after it, still reachable in the archive).
 - Notifications without any login: browser push notifications (students choose category, department and semester), a "new since your last visit" banner, an RSS feed at `/feed.xml`, and a Share on WhatsApp button.
+- **English and Nepali** on the student home page: one button switches all the wording, dates, error messages and the words on the floating 3D cards. The choice is remembered, and a browser set to Nepali starts in Nepali. Notices stay in the language staff wrote them.
 - Pagination, loading placeholders, error messages, mobile-friendly layout.
 - Security: hashed passwords, 5-attempt login lock, 12-hour sessions, escaped output, prepared SQL statements, upload checks by content, security headers, no-store caching for login-bound pages.
 
@@ -47,7 +48,7 @@ Express server (server.js + routes/ + lib/)  ->  routes, validation, roles, rate
 | `db.js` | Opens the SQLite database, creates the tables (`notices`, `admins`, `students`, `notice_reads`, `push_subs`), adds missing columns on old databases, password hashing (scrypt). |
 | `push.js`, `match.js` | Sends a browser push when a notice is published, only to subscribers whose choices match (category, department, semester). |
 | `seed.js` | Sample notices and demo accounts. |
-| `test/*.test.js` | 49 automated tests (`npm test`): auth, roles, validation, uploads, search, expiry, targeting, pagination, students, push, security. |
+| `test/*.test.js` | 50 automated tests (`npm test`): auth, roles, validation, uploads, search, expiry, targeting, pagination, students, push, security. |
 
 Roles are enforced on the server: visitors can only read, students can only read and track their own reading, staff can only change their own notices, and only admins manage accounts. A student token is never accepted by a staff route (this is tested).
 
@@ -56,7 +57,8 @@ Roles are enforced on the server: visitors can only read, students can only read
 |---|---|
 | `public/index.html` | The earlier design, kept at `/classic`: hero with search and live numbers, important-notices ticker, category tiles with live counts, filter bar, notice grid, pagination, notifications panel, "how it works". |
 | `public/new.html` | The student home page at `/` (also `/new.html`): one self-contained file with a fullscreen three.js scene (latest notices on a spiral around a crystal core), Day/Night mode, notice windows with shareable links (`#/notice/5`), student login and register windows, filters, archive and notifications. It uses the same server and API. Old notice links (RSS and push) redirect into its notice window. Staff pages stay in the classic site. |
-| `public/notice.html`, `student.html`, `admin.html` | Notice details, student login and account page, staff login and dashboard. |
+| `public/i18n.js` | All English and Nepali wording in two lists, the date formatting (with Nepali month names), translation of the server's error messages, and the code that applies a language. One place to proofread the Nepali. |
+| `public/notice.html`, `student.html`, `admin.html` | Notice details, student login and account page, staff login and dashboard (English only). |
 | `public/common.js` | Shared code: API helper, header and footer, themes, scroll effects, 3D card tilt, category icons, logo helper. |
 | `public/push.js`, `sw.js` | Browser side of push notifications and the service worker that shows them. |
 | `public/style.css` | The whole design system: bundled font, six colour themes, layout, motion. |
@@ -105,6 +107,8 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 - Push notifications need `https://` or `localhost`, so they do not reach phones over plain local Wi-Fi.
 - The 3D scene was checked with software rendering; check the motion on real hardware.
 - Two admins editing the same notice: the last save wins.
+- The Nepali wording was written by the AI assistant and has **not yet been proofread by a native speaker**. Please check `public/i18n.js` (the `ne` list) before relying on it.
+- Only the student home page has Nepali. The staff pages and the classic design are English only. Notices show in the language staff wrote them, and Nepali dates use the Gregorian calendar (not Bikram Sambat).
 
 ## Diagrams and pitch
 - Use case, DFD (level 0 and 1), ER, class, sequence, activity and architecture diagrams: [docs/DIAGRAMS.md](docs/DIAGRAMS.md). The use case, ER and architecture diagrams were redrawn for the final app. The data-flow, class, sequence and activity diagrams were drawn earlier and do not yet show student accounts, push or the dashboard.
@@ -139,7 +143,8 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 | Notifications | Wrote push subscriptions, the service worker, the banner, RSS and WhatsApp share | `push.js`, `match.js`, `public/push.js`, `public/sw.js`, `routes/push.js`, `routes/feed.js` |
 | Front-end design and themes | Wrote the design system, six themes, contrast fixes, layout, animations and the footer and header | `public/style.css`, `public/common.js`, `public/*.html` |
 | 3D scenes and the student home page | Wrote the three.js scenes (crystal core, notice cards, particles, interaction), the fullscreen student page with Day/Night, notice windows and in-page student login, and the fallbacks | `public/new.html`, `public/hero3d.js`, `server.js` (serves the library and the pages) |
-| Automated tests | Wrote the API tests (49) | `test/api.test.js`, `test/push.test.js`, `test/student.test.js`, `test/security.test.js` |
+| English / Nepali switch | Wrote the wording in both languages, the Nepali month names, the language button and the redraw logic | `public/i18n.js`, `public/new.html` |
+| Automated tests | Wrote the API tests (50) | `test/api.test.js`, `test/push.test.js`, `test/student.test.js`, `test/security.test.js` |
 | Diagrams | Wrote the Mermaid sources and rendered the images | `docs/DIAGRAMS.md`, `docs/diagrams/*` |
 | Slides, report and speaking notes | Wrote the deck, the project report, the demo script and Q&A | `docs/slides/*`, `docs/report/*` |
 | Research | Searched the web for notice-board features | no code |
@@ -150,6 +155,6 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 
 ## What we would improve
 - A short architecture note with a request walk-through, and an audit log of who changed which notice
-- Email and SMS alerts, a Nepali/English language switch
+- Email and SMS alerts, Nepali on the staff pages, Bikram Sambat dates
 - Student ID verification against the college's records, and persistent sessions
 - PostgreSQL for large colleges

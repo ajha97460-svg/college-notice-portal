@@ -32,7 +32,7 @@ Every member must answer in their own words. These are starting points.
 **Idea and impact**
 - *What problem does it solve?* Students miss notices spread over WhatsApp, the notice board and word of mouth. One portal keeps everything in one place.
 - *Who uses it?* Staff and teachers publish; students read without logging in.
-- *What would you add with more time?* Email and SMS alerts, Nepali language, student accounts and read receipts. (These are not built. Browser push, the banner, RSS and WhatsApp share ARE built.)
+- *What would you add with more time?* Email and SMS alerts, Nepali on the staff pages, and a check of student IDs against college records. (Not built. The English and Nepali switch on the student home page, student accounts, read receipts, browser push, the banner, RSS and WhatsApp share ARE built.)
 
 **Code and architecture**
 - *Walk me through publishing a notice.* The page sends the file to `/api/upload`, then the form to `/api/notices`. The server checks the login, validates the fields and saves the row in SQLite. (See diagram 6.)
