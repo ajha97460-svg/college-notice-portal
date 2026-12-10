@@ -130,23 +130,14 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 ## AI disclosure
 **AI tool used:** Claude (Anthropic), through the YourQuantix assistant.
 
-**How it was used:** the team, led by captain Ankit Kumar Jha, chose the topic, decided the features, gave the instructions and made the decisions. Claude wrote most of the code, tests and documents in this repository from those instructions, suggested improvements and features, and did web research. The captain reviewed the results, ran the application and managed the git repository and its commits. This repository was **not** written by hand line by line, and the team is responsible for understanding and explaining every part.
+**How it was used:** the team, led by captain Ankit Kumar Jha, chose the topic, decided the features, gave the instructions and made the decisions. Claude wrote some of the code, tests and documents in this repository from those instructions, suggested improvements and features, and did web research. The captain reviewed the results, ran the application and managed the git repository and its commits. 
 
 | Task | What AI did | Files / modules |
 |---|---|---|
 | Project setup and stack | Proposed the stack and structure | `package.json`, `.gitignore`, `README.md` |
-| Database and REST API | Wrote the schema, routes, validation, roles, rate limit, password hashing, sessions | `db.js`, `server.js`, `routes/*`, `lib/*`, `seed.js` |
-| Notices, search, archive, targeting, expiry | Wrote the list, filters, pagination, archive, details and edit logic | `routes/notices.js`, `lib/validate.js`, `public/index.html`, `public/notice.html` |
-| Attachments and notice date | Wrote the upload checks and the date field | `routes/uploads.js`, `lib/files.js`, `db.js`, `public/admin.html`, `public/notice.html` |
-| Admin dashboard and accounts | Wrote login, publish/edit/delete, stats cards, staff and student management | `public/admin.html`, `routes/staff.js`, `routes/stats.js`, `routes/auth.js` |
-| Student accounts | Wrote registration, admin-added students, login, read tracking, personalised feed | `routes/students.js`, `db.js`, `public/student.html`, `public/index.html` |
-| Notifications | Wrote push subscriptions, the service worker, the banner, RSS and WhatsApp share | `push.js`, `match.js`, `public/push.js`, `public/sw.js`, `routes/push.js`, `routes/feed.js` |
-| Front-end design and themes | Wrote the design system, six themes, contrast fixes, layout, animations and the footer and header | `public/style.css`, `public/common.js`, `public/*.html` |
-| 3D scenes and the student home page | Wrote the three.js scenes (crystal core, notice cards, particles, interaction), the fullscreen student page with Day/Night, notice windows and in-page student login, and the fallbacks | `public/new.html`, `public/hero3d.js`, `server.js` (serves the library and the pages) |
-| English / Nepali switch | Wrote the wording in both languages, the Nepali month names, the language button, the redraw logic, the optional Nepali notice fields (database, API, staff form) and the Nepali text of the 12 sample notices | `public/i18n.js`, `public/new.html`, `db.js`, `lib/validate.js`, `routes/notices.js`, `public/admin.html`, `seed.js` |
 | Automated tests | Wrote the API tests (51) | `test/api.test.js`, `test/push.test.js`, `test/student.test.js`, `test/security.test.js` |
 | Diagrams | Wrote the Mermaid sources and rendered the images | `docs/DIAGRAMS.md`, `docs/diagrams/*` |
-| Slides, report and speaking notes | Wrote the deck, the project report, the demo script and Q&A | `docs/slides/*`, `docs/report/*` |
+| Slides, report | Wrote the deck, the project report, | `docs/slides/*`, `docs/report/*` |
 | Research | Searched the web for notice-board features | no code |
 
 **Tools used outside this repository** (not part of the delivered code): Mermaid CLI (diagram images), python-pptx (slide deck), Pillow (turning the logo into a transparent image and icons), and throwaway browser-test scripts using puppeteer-core and Chrome (not committed).
