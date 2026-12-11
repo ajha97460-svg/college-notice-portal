@@ -47,7 +47,7 @@ Go back to the admin page.
 
 ---
 
-## SPEAKER 3: slides 7 and 9, 3:10 to 3:45
+## SPEAKER 3: slides 7, 9 and 10, 3:10 to 3:55
 
 **Slide 7, the 3D page and Nepali (3:10 - 3:30)**
 Open the home page. Click the language button.
@@ -56,27 +56,30 @@ Open the home page. Click the language button.
 **Slide 9, architecture (3:30 - 3:45)**
 "A Node.js and Express server, split into small files by topic. Data is in a local SQLite file. Push alerts use the browsers' own services. Nothing needs the cloud."
 
+**Slide 10, the tools we used (3:45 - 3:55)**
+"Frontend: plain HTML, CSS and JavaScript, and three.js for the 3D. Backend: Node.js with Express. Database: SQLite, one file, built into Node. Only four libraries are installed; the rest is built in."
+
 ---
 
-## SPEAKER 4: slides 10 and 11, 3:45 to 4:20
+## SPEAKER 4: slides 11 and 12, 3:55 to 4:25
 
-**Slide 10, data and security (3:45 - 4:05)**
+**Slide 11, data and security (3:55 - 4:15)**
 "Five tables. Passwords are hashed with scrypt and a salt. Five wrong logins lock an address for ten minutes. Uploads are checked by content, not by name. The server checks the role on every request."
 
-**Slide 11, quality (4:05 - 4:20)**
+**Slide 12, quality (4:15 - 4:25)**
 "51 automated tests pass. The library check shows zero known vulnerabilities. We checked 114 text colour pairs across six themes. We also ran a fresh copy from GitHub, and it worked."
 
 ---
 
-## SPEAKER 1 again: slides 12 to 14, 4:20 to 5:00
+## SPEAKER 1 again: slides 13 to 15, 4:25 to 5:00
 
-**Slide 12, AI disclosure (4:20 - 4:40)**
+**Slide 13, AI disclosure (4:25 - 4:42)**
 "We want to be open about AI. We used Claude. We chose the topic and features, gave the instructions and made the decisions. Claude wrote most of the code, tests and documents. We ran and tested it, and we are responsible for all of it. Every area and file is in our README."
 
-**Slide 13, limits (4:40 - 4:55)**
+**Slide 14, limits (4:42 - 4:55)**
 "Our limits: sessions reset on restart, student IDs are not checked against college records, and push needs https or localhost. The Nepali is not yet proofread by a native speaker. Next we would add an audit log."
 
-**Slide 14, thank you (4:55 - 5:00)**
+**Slide 15, thank you (4:55 - 5:00)**
 "Thank you. We are happy to answer questions."
 
 ---
@@ -89,7 +92,7 @@ Answer in 20 to 30 seconds. If you do not know, say so and say how you would fin
 ---
 
 ## If you are running late
-Skip slide 9 and slide 5. Say slide 10 and 11 together in 20 seconds. Never skip the demo, slide 12 (AI) or slide 13 (limits).
+Skip slide 9 and slide 5. Say slides 10, 11 and 12 together in 30 seconds. Never skip the demo, slide 13 (AI) or slide 14 (limits).
 
 ## If the demo fails
 1. Say "Let me show the recording", and play the backup video.

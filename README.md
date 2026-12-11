@@ -113,7 +113,7 @@ Built-in Node.js modules are used for everything else (`node:sqlite`, `node:cryp
 ## Diagrams and pitch
 - Use case, DFD (level 0 and 1), ER, class, sequence, activity and architecture diagrams: [docs/DIAGRAMS.md](docs/DIAGRAMS.md). The use case, ER and architecture diagrams were redrawn for the final app. The data-flow, class, sequence and activity diagrams were drawn earlier and do not yet show student accounts, push or the dashboard.
 - Project report (Word, 12 pages): [docs/report/College-Notice-Portal-Project-Report.docx](docs/report/College-Notice-Portal-Project-Report.docx)
-- Slides (14, with speaker notes): [docs/slides/College-Notice-Portal-Pitch-FINAL.pptx](docs/slides/College-Notice-Portal-Pitch-FINAL.pptx)
+- Slides (15, with speaker notes and animation): [docs/slides/College-Notice-Portal-Pitch-FINAL.pptx](docs/slides/College-Notice-Portal-Pitch-FINAL.pptx)
 - Demo script and short Q&A: [docs/slides/DEMO_AND_QA.md](docs/slides/DEMO_AND_QA.md)
 - Full list of likely judges' questions with answers: [docs/JUDGES_QA.md](docs/JUDGES_QA.md)
 - Every tool, library and technical term used, with plain definitions: [docs/TOOLS_AND_TERMS.md](docs/TOOLS_AND_TERMS.md)
